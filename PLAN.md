@@ -375,9 +375,12 @@ bundled builder JS in `mobile/`.
    marks.
 5. **Builder JS** *(done, without Behat)* – drag, gravity, keyboard, hidden input, undo/clear, live region;
    then author mode in the edit form via `get_preview`. Behat.
-6. **Polish** – hints (lock, next brick), confetti, settings defaults, colour-blind
-   aids, responsive layout, README, user docs, example questions.
-7. **Moodle app**.
+6. **Young learners** – everything a child who cannot read needs, section 19.
+   It takes in the hints (lock, next brick), confetti and colour-blind aids that were
+   planned for polishing.
+7. **Polish** – settings defaults, responsive layout, Behat, README, user docs,
+   example questions.
+8. **Moodle app**.
 
 ## 18. Decisions (agreed 2026-12-18)
 
@@ -394,3 +397,118 @@ bundled builder JS in `mobile/`.
 6. **Position** – default *Anywhere on the baseplate*; *Exact* stays as a per-question
    option.
 7. **Gravity** – on by default.
+
+## 19. Young learners who cannot read yet (agreed 2026-12-18)
+
+The bricks, the picture and the ticks are already pictures, so the building itself
+needs no reading. What still needs reading is listed here, with the change for each.
+The teacher's side (the edit form) is unchanged: teachers can read.
+
+### 19.1 What a child has to read today
+
+| Where | Text now | Change |
+|---|---|---|
+| Question text | "Build the house in the picture." | **Question audio** (19.2), and the picture is the main instruction |
+| Captions | "Build this", "Your model" | An icon (eye, hand) before each; the words stay, small |
+| Help under the tray | "Drag bricks from the tray onto..." | Young mode: hidden, replaced by a **show-me animation** (19.4) |
+| Undo, Clear | Words on buttons | **Icon buttons** (undo arrow, bin) with the words as their labels |
+| Tray counts | "×3", "∞" | **Dots**: three dots for 3 left, no mark for unlimited, an empty greyed button for none left |
+| Check, Try again | Moodle's own buttons | Young mode: a big tick icon added to Check and a round arrow to Try again, by CSS for this question type only |
+| Validation | "Your model has 2 bricks. The model in the picture has 3." | **A brick counter**: 3 brick outlines with 2 filled, beside the words |
+| Feedback | "Well done! ..." | **Confetti** and a happy tune when right, a gentle sound when not (19.5); the ticks and the brick counter say the rest |
+| Hints | "Start with the bricks at the bottom." | **Picture hints** (19.3) |
+| Brick names | "red brick, 2 wide" | Only for screen readers and tooltips; nothing to change |
+
+### 19.2 Hearing the words
+
+- **Question audio**, as in qtype_imageselect: an optional audio file in the form
+  (file area `questionaudio`), played with a large play button beside the question
+  text. Backup, restore and XML carry it, as imageselect does.
+- **Recorded audio only** (decision 2): no speech made by the browser, whose voices
+  vary too much between devices. So feedback and hints must work without words:
+  the ticks, the brick counter, the picture hints, confetti and sounds.
+- Nothing plays by itself: browsers block sound before a tap, and a classroom of
+  tablets talking at once is not wanted.
+
+### 19.3 Hints with pictures, not words
+
+From the plan's section 9, built now because they need no reading. Each hint can turn
+on any of these, beside its text:
+
+- **Show the next brick** – the next brick of the answer, bottom up, appears as a
+  dashed outline on the canvas, where it goes.
+- **Lock the right bricks** – bricks that are right stay put, with a small padlock,
+  so a child cannot knock them off by mistake.
+- **Clear the wrong bricks** – Moodle's own option, already there.
+
+And a question option **Guide on the canvas**: none, or a faint outline of the whole
+model on the canvas, for the youngest children. With a guide, the position is
+exact, since the guide shows where to build.
+
+### 19.4 Learning how to build without words
+
+- **Show-me animation**: the first time a child opens a brickbuild question (and again
+  from a "?" button), a hand drags a brick from the tray onto the canvas and lets go;
+  the brick falls into place. A still arrow from tray to canvas when the device asks
+  for reduced motion. Remembered per browser (local storage), so it is not repeated
+  on every question.
+- **Forgiving drags** (young mode): letting go of a brick outside the canvas puts it
+  back where it was instead of taking it away; to take a brick away, drop it on a
+  **bin** beside the tray. Small hands drag off the canvas by accident; a bin is a
+  thing a child can see and understand.
+- **Bigger targets** (young mode): tray buttons at least 64 px, and the canvas keeps
+  cells at least 48 px wide, scrolling sideways on small screens rather than
+  shrinking.
+
+### 19.5 Feedback a child can see and hear
+
+- **Confetti** when the whole model is right, copied from qtype_imageselect (as
+  jigsaw did), off when the device asks for reduced motion.
+- **Sounds** made with the browser's Web Audio API, so there are no sound files to
+  license: a soft click when a brick lands, a pop when one is taken away, a short
+  tune when the model is right. A mute button (speaker icon) beside Undo; muted is
+  remembered per browser.
+- In review the ticks and crosses already say right or wrong by shape and colour.
+
+### 19.6 Settings
+
+- A per-question checkbox **Young learners**, default from a site setting, which turns
+  on the young-mode parts above: the hidden help text and show-me animation,
+  forgiving drags with the bin, bigger targets, sounds, and the icons on Check and
+  Try again.
+- Always on, for everyone, because they help older students too: icon buttons with
+  their words, tray dots, the brick counter, question audio, picture hints, the guide
+  option, confetti.
+
+### 19.7 Accessibility
+
+Hiding words on screen must not hide them from screen readers: every icon keeps its
+words as its accessible name, the help text stays in the keyboard help, and sounds
+and speech never replace the live-region announcements. Colour-blind aids (a pattern
+or letter on each colour, section 14) are part of this phase, since young children
+are also told bricks apart by colour.
+
+### 19.8 Testing
+
+PHPUnit for the new options, hints, file area, backup and XML; Behat for hints and the
+bin; and, most useful, watching a few children of 4 to 6 try two or three questions
+on a tablet, without help, before calling it done.
+
+### 19.9 Decisions (agreed 2026-12-18)
+
+1. **Young-mode switch** per question, with the parts in 19.6 always on.
+2. **Recorded audio only**: question audio from the teacher; no browser speech.
+3. **Sounds** on by default in young mode, with a mute button.
+4. **Guide on the canvas** as a question option.
+5. **Bin** for taking bricks away in young mode; dragging off the canvas puts a
+   brick back.
+
+### 19.10 Order of work
+
+1. Settings and storage: `youngmode`, `guide` and the hint options (lock, next brick);
+   the `questionaudio` file area; form, XML, backup. PHPUnit.
+2. Always-on parts: icon buttons, tray dots, brick counter, question audio player,
+   guide, picture hints, confetti, colour patterns.
+3. Young mode: hidden help, show-me animation, bin and forgiving drags, bigger
+   targets, Check and Try again icons, sounds with mute.
+4. Test in Chrome on a tablet-sized window, then with children.

@@ -224,6 +224,58 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertCount(3, $responses);
     }
 
+    public function test_young_learner_options_hints_and_audio(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question, $category] = $this->create_question([
+            'youngmode' => 1,
+            'guide' => \qtype_brickbuild_question::GUIDE_OUTLINE,
+            'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
+        ]);
+
+        $data = \question_bank::load_question_data($question->id);
+        $this->assertEquals(1, $data->options->youngmode);
+        $this->assertEquals(\qtype_brickbuild_question::GUIDE_OUTLINE, $data->options->guide);
+        // A guide shows where to build, so the position becomes exact.
+        $this->assertEquals(\qtype_brickbuild_question::POSITION_EXACT, $data->options->positionmode);
+        $this->assertSame(['next', 'lock,next'], array_values(array_map(fn($h) => $h->options, $data->hints)));
+
+        $files = get_file_storage()->get_area_files(
+            $category->contextid,
+            'qtype_brickbuild',
+            'questionaudio',
+            $question->id,
+            'id',
+            false
+        );
+        $this->assertSame(['sound.mp3'], array_values(array_map(fn($file) => $file->get_filename(), $files)));
+
+        $definition = \question_bank::load_question($question->id);
+        $this->assertTrue($definition->youngmode);
+        $this->assertSame(\qtype_brickbuild_question::GUIDE_OUTLINE, $definition->guide);
+        $this->assertInstanceOf(\qtype_brickbuild\hint::class, $definition->hints[0]);
+        $this->assertFalse($definition->hints[0]->lockcorrect);
+        $this->assertTrue($definition->hints[0]->shownext);
+        $this->assertTrue($definition->hints[1]->lockcorrect);
+        $this->assertEquals(1, $definition->hints[1]->clearwrong);
+    }
+
+    public function test_hint_with_only_picture_options_is_kept(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question] = $this->create_question([
+            // A hint with no text but a picture option is kept; one with nothing at all is not.
+            'hint' => [['text' => '', 'format' => FORMAT_HTML], ['text' => '', 'format' => FORMAT_HTML]],
+            'hintshownumcorrect' => [0, 0],
+            'hintclearwrong' => [0, 0],
+            'hintlockcorrect' => [0, 0],
+            'hintshownext' => [1, 0],
+        ]);
+        $hints = array_values(\question_bank::load_question_data($question->id)->hints);
+        $this->assertCount(1, $hints);
+        $this->assertSame('next', $hints[0]->options);
+    }
+
     public function test_xml_round_trip(): void {
         global $DB;
         $this->resetAfterTest();
@@ -233,8 +285,13 @@ final class questiontype_test extends \advanced_testcase {
             'gradingmode' => \qtype_brickbuild_question::GRADING_ALL_OR_NOTHING,
             'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
             'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
+            'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
+            'youngmode' => 1,
         ]);
         $xml = $this->export_question($question->id);
+        $this->assertStringContainsString('<youngmode>1</youngmode>', $xml);
+        $this->assertStringContainsString('<questionaudio>', $xml);
+        $this->assertStringContainsString('<options>lock,next</options>', $xml);
         $this->assertStringContainsString('<canvasheight>10</canvasheight>', $xml);
         $this->assertStringContainsString('<shape>slopeleft</shape>', $xml);
         $this->assertStringContainsString('<brickimage>', $xml);
@@ -259,16 +316,18 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertNotEquals($question->id, $newid);
         $new = \question_bank::load_question_data($newid);
         $old = \question_bank::load_question_data($question->id);
-        foreach (
-            ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
-                'imagesource', 'imagealt', 'answermodel', 'partiallycorrectfeedback', 'shownumcorrect'] as $field
-        ) {
+        $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
+            'imagesource', 'imagealt', 'answermodel', 'youngmode', 'guide', 'partiallycorrectfeedback', 'shownumcorrect'];
+        foreach ($fields as $field) {
             $this->assertEquals($old->options->$field, $new->options->$field, $field);
         }
         $strip = fn($bricks) => array_map(fn($b) => array_diff_key((array) $b, ['id' => 1, 'questionid' => 1]), $bricks);
         $this->assertEquals($strip($old->options->bricks), $strip($new->options->bricks));
         $this->assertCount(2, $new->hints);
+        $this->assertSame(['next', 'lock,next'], array_values(array_map(fn($h) => $h->options, $new->hints)));
         $this->assertSame(['picture.jpg'], $this->get_picture_names($context->id, $newid));
+        $audio = get_file_storage()->get_area_files($context->id, 'qtype_brickbuild', 'questionaudio', $newid, 'id', false);
+        $this->assertCount(1, $audio);
 
         // A second export of the imported question gives the same XML, apart from the question id.
         $this->assertEquals(

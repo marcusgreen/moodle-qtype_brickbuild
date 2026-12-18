@@ -46,6 +46,20 @@ class qtype_brickbuild_edit_form extends question_edit_form {
     protected function definition_inner($mform) {
         global $PAGE;
 
+        $mform->addElement('header', 'youngheader', get_string('youngheader', 'qtype_brickbuild'));
+        $mform->setExpanded('youngheader');
+        $mform->addElement('advcheckbox', 'youngmode', get_string('youngmode', 'qtype_brickbuild'));
+        $mform->setDefault('youngmode', (int) get_config('qtype_brickbuild', 'youngmode'));
+        $mform->addHelpButton('youngmode', 'youngmode', 'qtype_brickbuild');
+        $mform->addElement(
+            'filemanager',
+            'questionaudio',
+            get_string('questionaudio', 'qtype_brickbuild'),
+            null,
+            qtype_brickbuild::audio_file_options()
+        );
+        $mform->addHelpButton('questionaudio', 'questionaudio', 'qtype_brickbuild');
+
         $this->definition_bricks($mform);
 
         $mform->addElement('header', 'canvasheader', get_string('canvasheader', 'qtype_brickbuild'));
@@ -81,6 +95,11 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         );
         $mform->setDefault('positionmode', qtype_brickbuild_question::POSITION_ANYWHERE);
         $mform->addHelpButton('positionmode', 'positionmode', 'qtype_brickbuild');
+
+        $mform->addElement('select', 'guide', get_string('guide', 'qtype_brickbuild'), qtype_brickbuild::get_guide_options());
+        $mform->addHelpButton('guide', 'guide', 'qtype_brickbuild');
+        // With a guide the model is built where the guide shows, so the position is exact.
+        $mform->disabledIf('positionmode', 'guide', 'neq', qtype_brickbuild_question::GUIDE_NONE);
 
         $mform->addElement('advcheckbox', 'showgrid', get_string('showgrid', 'qtype_brickbuild'));
 
@@ -208,6 +227,36 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         $mform->addHelpButton('bricks[0]', 'bricktype', 'qtype_brickbuild');
     }
 
+    /**
+     * The hint fields, with two that help children who cannot read the hint:
+     * lock the bricks that are right, and outline the next brick.
+     *
+     * @param bool $withclearwrong
+     * @param bool $withshownumpartscorrect
+     * @return array [repeated elements, repeated options].
+     */
+    #[\Override]
+    protected function get_hint_fields($withclearwrong = false, $withshownumpartscorrect = false) {
+        [$repeated, $repeatedoptions] = parent::get_hint_fields($withclearwrong, $withshownumpartscorrect);
+        $mform = $this->_form;
+        $repeated[] = $mform->createElement('group', 'hintpictures', get_string('hintpictures', 'qtype_brickbuild'), [
+            $mform->createElement('advcheckbox', 'hintlockcorrect', '', get_string('hintlockcorrect', 'qtype_brickbuild')),
+            $mform->createElement('advcheckbox', 'hintshownext', '', get_string('hintshownext', 'qtype_brickbuild')),
+        ], null, false);
+        return [$repeated, $repeatedoptions];
+    }
+
+    #[\Override]
+    protected function data_preprocessing_hints($question, $withclearwrong = false, $withshownumpartscorrect = false) {
+        $question = parent::data_preprocessing_hints($question, $withclearwrong, $withshownumpartscorrect);
+        foreach (array_values($question->hints ?? []) as $key => $hint) {
+            $options = \qtype_brickbuild\hint::parse_options($hint->options ?? '');
+            $question->hintlockcorrect[$key] = (int) in_array(\qtype_brickbuild\hint::LOCK, $options);
+            $question->hintshownext[$key] = (int) in_array(\qtype_brickbuild\hint::NEXT, $options);
+        }
+        return $question;
+    }
+
     #[\Override]
     protected function data_preprocessing($question) {
         $question = parent::data_preprocessing($question);
@@ -237,6 +286,17 @@ class qtype_brickbuild_edit_form extends question_edit_form {
             qtype_brickbuild::image_file_options()
         );
         $question->brickimage = $draftitemid;
+
+        $draftitemid = file_get_submitted_draft_itemid('questionaudio');
+        file_prepare_draft_area(
+            $draftitemid,
+            $this->context->id,
+            'qtype_brickbuild',
+            qtype_brickbuild::FILEAREA_AUDIO,
+            $question->id ?? null,
+            qtype_brickbuild::audio_file_options()
+        );
+        $question->questionaudio = $draftitemid;
         return $question;
     }
 

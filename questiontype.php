@@ -39,6 +39,9 @@ class qtype_brickbuild extends question_type {
     /** File area holding the uploaded picture of the model (itemid is the question id). */
     const FILEAREA_IMAGE = 'brickimage';
 
+    /** File area holding the question audio, such as the question read aloud (itemid is the question id). */
+    const FILEAREA_AUDIO = 'questionaudio';
+
     /** Longest side, in pixels, an uploaded picture is saved at. */
     const IMAGE_MAX_SIZE = 1200;
 
@@ -85,6 +88,8 @@ class qtype_brickbuild extends question_type {
             'imagesource',
             'imagealt',
             'answermodel',
+            'youngmode',
+            'guide',
         ];
     }
 
@@ -222,6 +227,27 @@ class qtype_brickbuild extends question_type {
     }
 
     /**
+     * The choices for the guide on the canvas.
+     *
+     * @return array guide => name.
+     */
+    public static function get_guide_options(): array {
+        return [
+            qtype_brickbuild_question::GUIDE_NONE => get_string('guidenone', 'qtype_brickbuild'),
+            qtype_brickbuild_question::GUIDE_OUTLINE => get_string('guideoutline', 'qtype_brickbuild'),
+        ];
+    }
+
+    /**
+     * Options for the draft area of the question audio.
+     *
+     * @return array
+     */
+    public static function audio_file_options(): array {
+        return ['subdirs' => 0, 'maxbytes' => 0, 'maxfiles' => 1, 'accepted_types' => ['web_audio']];
+    }
+
+    /**
      * Options for the draft area of the uploaded picture.
      *
      * @return array
@@ -233,13 +259,15 @@ class qtype_brickbuild extends question_type {
     #[\Override]
     public function move_files($questionid, $oldcontextid, $newcontextid) {
         parent::move_files($questionid, $oldcontextid, $newcontextid);
-        get_file_storage()->move_area_files_to_new_context(
-            $oldcontextid,
-            $newcontextid,
-            'qtype_brickbuild',
-            self::FILEAREA_IMAGE,
-            $questionid
-        );
+        foreach ([self::FILEAREA_IMAGE, self::FILEAREA_AUDIO] as $filearea) {
+            get_file_storage()->move_area_files_to_new_context(
+                $oldcontextid,
+                $newcontextid,
+                'qtype_brickbuild',
+                $filearea,
+                $questionid
+            );
+        }
         $this->move_files_in_combined_feedback($questionid, $oldcontextid, $newcontextid);
         $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
     }
@@ -248,6 +276,7 @@ class qtype_brickbuild extends question_type {
     protected function delete_files($questionid, $contextid) {
         parent::delete_files($questionid, $contextid);
         get_file_storage()->delete_area_files($contextid, 'qtype_brickbuild', self::FILEAREA_IMAGE, $questionid);
+        get_file_storage()->delete_area_files($contextid, 'qtype_brickbuild', self::FILEAREA_AUDIO, $questionid);
         $this->delete_files_in_combined_feedback($questionid, $contextid);
         $this->delete_files_in_hints($questionid, $contextid);
     }
@@ -261,17 +290,54 @@ class qtype_brickbuild extends question_type {
 
     #[\Override]
     protected function make_hint($hint) {
-        return question_hint_with_parts::load_from_record($hint);
+        return \qtype_brickbuild\hint::load_from_record($hint);
+    }
+
+    /**
+     * The options of a hint, from the form (lock and next checkboxes) or from an
+     * import (the options as they were stored).
+     *
+     * @param stdClass $formdata
+     * @param int $number the hint number.
+     * @param bool $withparts
+     * @return string|null "lock", "next", "lock,next", or null for none.
+     */
+    #[\Override]
+    protected function save_hint_options($formdata, $number, $withparts) {
+        if (isset($formdata->hintoptions[$number])) {
+            $options = \qtype_brickbuild\hint::parse_options($formdata->hintoptions[$number]);
+        } else {
+            $options = [];
+            if (!empty($formdata->hintlockcorrect[$number])) {
+                $options[] = \qtype_brickbuild\hint::LOCK;
+            }
+            if (!empty($formdata->hintshownext[$number])) {
+                $options[] = \qtype_brickbuild\hint::NEXT;
+            }
+        }
+        return $options ? implode(',', $options) : null;
+    }
+
+    #[\Override]
+    protected function is_hint_empty_in_form_data($formdata, $number, $withparts) {
+        return parent::is_hint_empty_in_form_data($formdata, $number, $withparts)
+            && $this->save_hint_options($formdata, $number, $withparts) === null;
     }
 
     #[\Override]
     public function save_question_options($formdata) {
         global $DB;
 
-        foreach (['gravity', 'showgrid', 'checkpartial'] as $field) {
+        foreach (['gravity', 'showgrid', 'checkpartial', 'youngmode'] as $field) {
             if (isset($formdata->$field)) {
                 $formdata->$field = empty($formdata->$field) ? 0 : 1;
             }
+        }
+
+        // The guide shows where to build, so the model must be built there.
+        if (!empty($formdata->guide)) {
+            $formdata->guide = qtype_brickbuild_question::GUIDE_OUTLINE;
+            $formdata->positionmode = qtype_brickbuild_question::POSITION_EXACT;
         }
 
         $types = self::bricks_from_form($formdata->bricks ?? []);
@@ -295,6 +361,17 @@ class qtype_brickbuild extends question_type {
         }
 
         $this->save_hints($formdata, true);
+
+        if (isset($formdata->questionaudio)) {
+            file_save_draft_area_files(
+                $formdata->questionaudio,
+                $formdata->context->id,
+                'qtype_brickbuild',
+                self::FILEAREA_AUDIO,
+                $formdata->id,
+                self::audio_file_options()
+            );
+        }
 
         if (!$uploaded) {
             // A drawn picture needs no file; drop any left from an earlier upload.
@@ -329,6 +406,8 @@ class qtype_brickbuild extends question_type {
         $question->gravity = (bool) $question->gravity;
         $question->showgrid = (bool) $question->showgrid;
         $question->checkpartial = (bool) $question->checkpartial;
+        $question->youngmode = (bool) $question->youngmode;
+        $question->guide = (int) $question->guide;
         $question->bricks = self::normalise_bricks($questiondata->options->bricks ?? []);
         $this->initialise_combined_feedback($question, $questiondata, true);
     }
@@ -416,6 +495,8 @@ class qtype_brickbuild extends question_type {
             'checkpartial' => 0,
             'imagesource' => qtype_brickbuild_question::IMAGE_DRAWN,
             'answermodel' => '',
+            'youngmode' => 0,
+            'guide' => qtype_brickbuild_question::GUIDE_NONE,
         ];
         foreach ($defaults as $field => $default) {
             $question->$field = $format->getpath($data, ['#', $field, 0, '#'], $default);
@@ -434,9 +515,13 @@ class qtype_brickbuild extends question_type {
         if ($filexml) {
             $question->brickimage = $format->import_files_as_draft($filexml);
         }
+        $audioxml = $format->getpath($data, ['#', 'questionaudio', 0, '#', 'file'], []);
+        if ($audioxml) {
+            $question->questionaudio = $format->import_files_as_draft($audioxml);
+        }
 
         $format->import_combined_feedback($question, $data, true);
-        $format->import_hints($question, $data, true, false, $format->get_format($question->questiontextformat));
+        $format->import_hints($question, $data, true, true, $format->get_format($question->questiontextformat));
 
         return $question;
     }
@@ -453,7 +538,7 @@ class qtype_brickbuild extends question_type {
         $options = $question->options;
         $output = '';
         $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
-            'imagesource', 'answermodel'];
+            'imagesource', 'answermodel', 'youngmode', 'guide'];
         foreach ($fields as $field) {
             $output .= "    <{$field}>" . s($options->$field) . "</{$field}>\n";
         }
@@ -470,6 +555,10 @@ class qtype_brickbuild extends question_type {
         $files = get_file_storage()->get_area_files($question->contextid, 'qtype_brickbuild', self::FILEAREA_IMAGE, $question->id);
         if ($image = $format->write_files($files)) {
             $output .= "    <brickimage>\n      {$image}    </brickimage>\n";
+        }
+        $files = get_file_storage()->get_area_files($question->contextid, 'qtype_brickbuild', self::FILEAREA_AUDIO, $question->id);
+        if ($audio = $format->write_files($files)) {
+            $output .= "    <questionaudio>\n      {$audio}    </questionaudio>\n";
         }
 
         $output .= $format->write_combined_feedback($options, $question->id, $question->contextid);

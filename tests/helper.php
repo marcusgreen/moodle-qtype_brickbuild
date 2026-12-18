@@ -96,8 +96,31 @@ class qtype_brickbuild_test_helper extends question_test_helper {
         ];
         $fromform->hintshownumcorrect = [1, 1];
         $fromform->hintclearwrong = [0, 1];
+        $fromform->hintlockcorrect = [0, 1];
+        $fromform->hintshownext = [1, 1];
+        $fromform->youngmode = 0;
+        $fromform->guide = qtype_brickbuild_question::GUIDE_NONE;
         test_question_maker::set_standard_combined_feedback_form_data($fromform);
         return $fromform;
+    }
+
+    /**
+     * Put the fixture sound into a new draft area of the current user.
+     *
+     * @return int the draft item id.
+     */
+    public static function make_draft_audio(): int {
+        global $CFG, $USER;
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_pathname([
+            'contextid' => context_user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => 'sound.mp3',
+        ], $CFG->dirroot . '/question/type/brickbuild/tests/fixtures/sound.mp3');
+        return $draftitemid;
     }
 
     /**

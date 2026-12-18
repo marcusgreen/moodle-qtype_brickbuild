@@ -51,6 +51,8 @@ final class backup_test extends \restore_date_testcase {
             'canvaswidth' => 14,
             'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
             'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
+            'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
+            'youngmode' => 1,
         ]);
         $quiz = $generator->create_module('quiz', ['course' => $course->id]);
         quiz_add_quiz_question($question->id, $quiz);
@@ -112,6 +114,15 @@ final class backup_test extends \restore_date_testcase {
             false
         );
         $this->assertSame(['picture.jpg'], array_values(array_map(fn($file) => $file->get_filename(), $files)));
+        $audio = get_file_storage()->get_area_files(
+            $newquestion->contextid,
+            'qtype_brickbuild',
+            'questionaudio',
+            $newquestion->id,
+            'id',
+            false
+        );
+        $this->assertSame(['sound.mp3'], array_values(array_map(fn($file) => $file->get_filename(), $audio)));
     }
 
     public function test_identity_hash_matches_question_in_database(): void {

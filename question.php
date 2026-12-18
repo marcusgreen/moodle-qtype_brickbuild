@@ -57,6 +57,11 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
     /** Picture: uploaded by the teacher. */
     const IMAGE_UPLOADED = 1;
 
+    /** Guide on the canvas: none. */
+    const GUIDE_NONE = 0;
+    /** Guide on the canvas: a faint outline of the whole model, where it goes. */
+    const GUIDE_OUTLINE = 1;
+
     /** Name of the response field. */
     const FIELD = 'model';
 
@@ -82,6 +87,10 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
     public $answermodel;
     /** @var array brick types, typeno => stdClass with shape, width, height, colour, quantity. */
     public $bricks = [];
+    /** @var bool whether the question is set up for young learners who cannot read yet. */
+    public $youngmode = false;
+    /** @var int one of the GUIDE_ constants. */
+    public $guide = self::GUIDE_NONE;
 
     /** @var string feedback for a correct response. */
     public $correctfeedback;
@@ -314,7 +323,10 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
 
     #[\Override]
     public function check_file_access($qa, $options, $component, $filearea, $args, $forcedownload) {
-        if ($component == 'qtype_brickbuild' && $filearea == qtype_brickbuild::FILEAREA_IMAGE) {
+        if (
+            $component == 'qtype_brickbuild'
+                && in_array($filearea, [qtype_brickbuild::FILEAREA_IMAGE, qtype_brickbuild::FILEAREA_AUDIO])
+        ) {
             return (int) ($args[0] ?? 0) === (int) $this->id;
         }
         if ($component == 'question' && in_array($filearea, ['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'])) {
