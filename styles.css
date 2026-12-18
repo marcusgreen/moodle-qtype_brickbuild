@@ -50,29 +50,6 @@
     stroke-width: 1.5;
 }
 
-.que.brickbuild .brickbuild-body,
-.que.brickbuild .brickbuild-studs {
-    stroke-width: 2;
-    stroke-linejoin: round;
-}
-
-.que.brickbuild .brickbuild-shine {
-    fill: none;
-    stroke-width: 3;
-    stroke-linecap: round;
-    opacity: 0.8;
-}
-
-.que.brickbuild .brickbuild-lines {
-    fill: none;
-    stroke-width: 2;
-}
-
-.que.brickbuild .brickbuild-glass {
-    fill: #cfe8f7;
-    stroke-width: 2;
-}
-
 .que.brickbuild .brickbuild-mark circle {
     stroke: #fff;
     stroke-width: 2;

@@ -18,7 +18,8 @@
     @template qtype_brickbuild/model
 
     A model of bricks on the canvas, as SVG. Each brick type is a symbol:
-    studs, then the body over them, then details. Each brick is a <use> of its
+    studs, then the body over them, then details. Their styles are attributes,
+    not CSS: page styles do not reliably reach the copies <use> makes. Each brick is a <use> of its
     type's symbol, moved to its place. Bricks are listed bottom up, so a brick
     covers the studs of the one below it. In review, each brick has a mark and
     missing bricks of the answer are outlined.
@@ -61,11 +62,11 @@
     <defs>
         {{#symbols}}
         <symbol id="{{id}}" overflow="visible">
-            {{#studs}}<path class="brickbuild-studs" d="{{studs}}" fill="{{fill}}" stroke="{{edge}}"/>{{/studs}}
-            <path class="brickbuild-body" d="{{body}}" fill="{{fill}}" stroke="{{edge}}"/>
-            {{#glass}}<path class="brickbuild-glass" d="{{glass}}" stroke="{{edge}}"/>{{/glass}}
-            {{#shine}}<path class="brickbuild-shine" d="{{shine}}" stroke="{{shinecolour}}"/>{{/shine}}
-            {{#lines}}<path class="brickbuild-lines" d="{{lines}}" stroke="{{edge}}"/>{{/lines}}
+            {{#studs}}<path class="brickbuild-studs" d="{{studs}}" fill="{{fill}}" stroke="{{edge}}" stroke-width="2" stroke-linejoin="round"/>{{/studs}}
+            <path class="brickbuild-body" d="{{body}}" fill="{{fill}}" stroke="{{edge}}" stroke-width="2" stroke-linejoin="round"/>
+            {{#glass}}<path class="brickbuild-glass" d="{{glass}}" fill="#cfe8f7" stroke="{{edge}}" stroke-width="2"/>{{/glass}}
+            {{#shine}}<path class="brickbuild-shine" d="{{shine}}" fill="none" stroke="{{shinecolour}}" stroke-width="3" stroke-linecap="round" opacity="0.8"/>{{/shine}}
+            {{#lines}}<path class="brickbuild-lines" d="{{lines}}" fill="none" stroke="{{edge}}" stroke-width="2"/>{{/lines}}
         </symbol>
         {{/symbols}}
     </defs>
