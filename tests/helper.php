@@ -74,4 +74,56 @@ class qtype_brickbuild_test_helper extends question_test_helper {
         test_question_maker::set_standard_combined_feedback_form_data($fromform);
         return $fromform;
     }
+
+    /**
+     * Brick types for unit tests: red 2-wide brick, blue 4-wide brick (2 in the
+     * tray), green 2-wide slope down to the left, yellow 3-wide arch and white
+     * 1-wide round top.
+     *
+     * @return stdClass[] typeno => brick type.
+     */
+    public static function make_brick_types(): array {
+        $rows = [
+            [0, 'brick', 2, 1, 'red', 0],
+            [1, 'brick', 4, 1, 'blue', 2],
+            [2, 'slopeleft', 2, 1, 'green', 0],
+            [3, 'arch', 3, 1, 'yellow', 0],
+            [4, 'round', 1, 1, 'white', 0],
+        ];
+        $types = [];
+        foreach ($rows as [$typeno, $shape, $width, $height, $colour, $quantity]) {
+            $types[$typeno] = (object) compact('typeno', 'shape', 'width', 'height', 'colour', 'quantity');
+        }
+        return $types;
+    }
+
+    /**
+     * A tower question definition for unit tests: a red brick on the
+     * baseplate, a blue 4-wide brick on it, and a red brick on top.
+     *
+     * @return qtype_brickbuild_question
+     */
+    public function make_brickbuild_question_tower() {
+        question_bank::load_question_definition_classes('brickbuild');
+        $question = new qtype_brickbuild_question();
+        test_question_maker::initialise_a_question($question);
+        $question->name = 'Brick tower';
+        $question->questiontext = 'Build this tower.';
+        $question->generalfeedback = '';
+        $question->qtype = question_bank::get_qtype('brickbuild');
+        $question->canvaswidth = 12;
+        $question->canvasheight = 8;
+        $question->gravity = true;
+        $question->positionmode = qtype_brickbuild_question::POSITION_ANYWHERE;
+        $question->showgrid = false;
+        $question->gradingmode = qtype_brickbuild_question::GRADING_PARTIAL;
+        $question->checkpartial = false;
+        $question->imagesource = qtype_brickbuild_question::IMAGE_DRAWN;
+        $question->imagealt = 'A tower of three bricks';
+        $question->answermodel = '0:0,0;1:0,1;0:0,2';
+        $question->bricks = self::make_brick_types();
+        $question->penalty = 0.3333333;
+        test_question_maker::set_standard_combined_feedback_fields($question);
+        return $question;
+    }
 }

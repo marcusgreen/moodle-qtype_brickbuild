@@ -142,12 +142,61 @@ class qtype_brickbuild extends question_type {
         $question->gravity = (bool) $question->gravity;
         $question->showgrid = (bool) $question->showgrid;
         $question->checkpartial = (bool) $question->checkpartial;
-        $question->bricks = $questiondata->options->bricks ?? [];
+        $question->bricks = self::normalise_bricks($questiondata->options->bricks ?? []);
         $this->initialise_combined_feedback($question, $questiondata, true);
+    }
+
+    /**
+     * Brick types with whole numbers where they should be, keyed by typeno.
+     *
+     * @param \stdClass[] $bricks records from the bricks table.
+     * @return \stdClass[] typeno => brick type.
+     */
+    public static function normalise_bricks(array $bricks): array {
+        $types = [];
+        foreach ($bricks as $brick) {
+            $types[(int) $brick->typeno] = (object) [
+                'typeno' => (int) $brick->typeno,
+                'shape' => (string) $brick->shape,
+                'width' => (int) $brick->width,
+                'height' => (int) $brick->height,
+                'colour' => (string) $brick->colour,
+                'quantity' => (int) $brick->quantity,
+            ];
+        }
+        ksort($types);
+        return $types;
     }
 
     #[\Override]
     public function get_random_guess_score($questiondata) {
         return 0;
+    }
+
+    /**
+     * For response analysis, each brick of the answer is a part that is either
+     * placed or not.
+     *
+     * @param stdClass $questiondata
+     * @return array answer brick index => [class => question_possible_response].
+     */
+    #[\Override]
+    public function get_possible_responses($questiondata) {
+        $types = self::normalise_bricks($questiondata->options->bricks ?? []);
+        [$answer] = \qtype_brickbuild\model::parse($questiondata->options->answermodel)->clean(
+            $types,
+            (int) $questiondata->options->canvaswidth,
+            (int) $questiondata->options->canvasheight,
+            (bool) $questiondata->options->gravity
+        );
+        $responses = [];
+        foreach ($answer->get_bricks() as $i => $brick) {
+            $responses[$i] = [
+                1 => new question_possible_response(get_string('brickplaced', 'qtype_brickbuild'), 1),
+                0 => new question_possible_response(get_string('bricknotplaced', 'qtype_brickbuild'), 0),
+                null => question_possible_response::no_response(),
+            ];
+        }
+        return $responses;
     }
 }

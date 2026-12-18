@@ -185,8 +185,9 @@ Unlike jigsaw the number of bricks varies, so the response is **one field**:
 - `model` → `PARAM_RAW_TRIMMED`, `"t:c,r;t:c,r;…"` where `t` is `typeno`, `c` column,
   `r` row of the brick's bottom-left cell. Stored **sorted** (by r, c, t) so equal
   models give equal strings (`is_same_response`, response analysis).
-- Hard cap on bricks in a response (canvas cells, and site max 100) so a crafted
-  request cannot make grading slow.
+- Hard cap on bricks in a response so a crafted request cannot make grading slow:
+  `model::MAX_BRICKS` (400) when parsing; the canvas size limits it further, since
+  overlapping bricks are dropped.
 - Same format for `answermodel`. One parser, `model::parse()`, used for both.
 
 `summarise_response()`: "7 bricks: 3 red 2-wide, 2 blue 4-wide, …".
@@ -211,9 +212,13 @@ quantities, support), canonical string, compare.
 - Invalid responses (overlap, floating with gravity on, too many of a type) can only
   come from a tampered request; parse drops the invalid bricks, then grades the rest.
 
-Open: same-coloured bricks that make the same shape in a different way (two 2-wide
-instead of one 4-wide) score 0 for those cells. Alternative is cell-colour matching
-(compare which cells are which colour, ignoring brick joins). Decide in 18.3.
+Same-coloured bricks that make the same shape in a different way (two 2-wide
+instead of one 4-wide) score 0 for those cells (decision 18.3).
+
+Support (gravity): each shape has *stud columns* (where a brick above can rest) and
+*feet columns* (where it rests on a brick below). Bricks, plates, windows and arches
+have studs on every column; a slope only on its high end; a round top on none. Every
+shape stands on all its columns except an arch, which stands on its two ends.
 
 ## 8. Server classes
 
@@ -235,9 +240,11 @@ instead of one 4-wide) score 0 for those cells. Alternative is cell-colour match
 - `get_correct_response()` → answer model string.
 - `get_num_parts_right()` → `[matched, answer bricks]`.
 - `grade_response()`, `compute_final_grade()` (countback).
-- `is_complete_response()` / `is_gradable_response()` / `get_validation_error()` –
-  follow jigsaw's `checkpartial` setting: gradable once at least one brick is
-  placed; complete per the setting.
+- `is_gradable_response()` – at least one valid brick.
+- `is_complete_response()` – the model has at least as many bricks as the answer
+  (it looks finished); with `checkpartial`, as soon as it has one brick.
+- `get_validation_error()` – "Your model has 2 bricks. The model in the picture has 3."
+  The count is no give-away: the picture shows it.
 - `is_same_response()` – canonical string compare.
 - `clear_wrong_from_response()` – remove unmatched bricks (and, with gravity, anything
   left floating above them).
@@ -258,9 +265,10 @@ instead of one 4-wide) score 0 for those cells. Alternative is cell-colour match
 
 ### `classes/bricks.php`
 
-SVG path for each shape at a given width/height, stud geometry, and the colour table
-(fill, darker edge, lighter highlight; all fills checked for contrast against the
-canvas background in both themes).
+Shapes with their allowed sizes, stud and feet columns, labels ("red brick, 2 wide"),
+validation of a brick type, and the colour table (fill, darker edge, lighter
+highlight). Phase 4 adds the SVG path for each shape; check all fills for contrast
+against the canvas background in both themes then.
 
 ### `classes/external/get_preview.php`
 
@@ -339,7 +347,7 @@ bundled builder JS in `mobile/`.
 ## 16. Testing
 
 - **PHPUnit**: `model_test.php` (parse, canonical order, bounds, overlap, gravity
-  support, quantities, malformed input), `bricks_test.php` (SVG per shape),
+  support, quantities, malformed input), `bricks_test.php` (sizes, studs, feet, labels; SVG per shape in phase 4),
   `question_test.php` (exact vs anywhere, partial with extra bricks, all-or-nothing,
   clear wrong), `questiontype_test.php` (save/load, XML), `walkthrough_test.php`
   (deferred, interactive with hints/lock, immediate), `backup_test.php`,
@@ -352,13 +360,13 @@ bundled builder JS in `mobile/`.
 
 ## 17. Phases
 
-1. **Skeleton** – version.php (depends on `local_imageeditor` 2026121700), install.xml
+1. **Skeleton** *(done)* – version.php (depends on `local_imageeditor` 2026121700), install.xml
    (two tables), lang, privacy, stubs, icon. Installs cleanly.
-2. **Model + grading** – `model.php`, `bricks.php`, question.php grading. PHPUnit.
-   Testable with no UI.
+2. **Model + grading** – `model.php`, `bricks.php` (geometry, no drawing yet),
+   question.php grading, response analysis. PHPUnit. Testable with no UI. *Done.*
 3. **Edit form + storage** – brick type repeat group, canvas options, picture, hidden
    `answermodel` (typed in as text at first), save/load, XML, backup.
-4. **Rendering** – SVG symbols, model template, picture drawn from model, tray, review
+4. **Rendering** – SVG paths in `bricks.php`, SVG symbols, model template, picture drawn from model, tray, review
    marks.
 5. **Builder JS** – drag, gravity, keyboard, hidden input, undo/clear, live region;
    then author mode in the edit form via `get_preview`. Behat.

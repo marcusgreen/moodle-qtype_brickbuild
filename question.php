@@ -27,6 +27,9 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 require_once($CFG->dirroot . '/question/type/brickbuild/questiontype.php');
 
+use qtype_brickbuild\bricks;
+use qtype_brickbuild\model;
+
 /**
  * Represents a brickbuild question.
  *
@@ -95,27 +98,59 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
     /** @var bool whether to show the number of correct bricks in the feedback. */
     public $shownumcorrect;
 
+    /** @var model[] cleaned models, by the response string they came from. */
+    protected $models = [];
+
     /**
-     * The model in a response, trimmed.
+     * The model in a response, keeping only the bricks that could be there.
      *
      * @param array $response
-     * @return string
+     * @return model
      */
-    protected function get_model(array $response): string {
-        return trim((string) ($response[self::FIELD] ?? ''));
+    public function get_model(array $response): model {
+        $value = trim((string) ($response[self::FIELD] ?? ''));
+        if (!isset($this->models[$value])) {
+            [$this->models[$value]] = model::parse($value)->clean(
+                $this->bricks,
+                (int) $this->canvaswidth,
+                (int) $this->canvasheight,
+                (bool) $this->gravity
+            );
+        }
+        return $this->models[$value];
+    }
+
+    /**
+     * The model to build.
+     *
+     * @return model
+     */
+    public function get_answer(): model {
+        return $this->get_model([self::FIELD => (string) $this->answermodel]);
+    }
+
+    /**
+     * Match the bricks in a response with the answer.
+     *
+     * @param array $response
+     * @return array [index in the response model => index in the answer] for each correct brick.
+     */
+    public function match_response(array $response): array {
+        return $this->get_model($response)->match(
+            $this->get_answer(),
+            $this->positionmode == self::POSITION_ANYWHERE,
+            (bool) $this->gravity
+        );
     }
 
     /**
      * Count the correct bricks.
      *
-     * Placeholder until the model class (phase 2): the whole model counts as
-     * one part, right only when it is exactly the answer.
-     *
      * @param array $response
-     * @return array [correct parts, number of parts].
+     * @return array [correct bricks, bricks in the answer].
      */
     public function get_num_parts_right(array $response) {
-        return [(int) ($this->get_model($response) === trim((string) $this->answermodel)), 1];
+        return [count($this->match_response($response)), $this->get_answer()->count()];
     }
 
     #[\Override]
@@ -125,28 +160,114 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
 
     #[\Override]
     public function get_correct_response() {
-        return [self::FIELD => (string) $this->answermodel];
+        return [self::FIELD => $this->get_answer()->to_string()];
     }
 
     #[\Override]
     public function summarise_response(array $response) {
         $model = $this->get_model($response);
-        return $model === '' ? null : $model;
+        if (!$model->count()) {
+            return null;
+        }
+        $parts = [];
+        foreach ($model->count_by_type() as $typeno => $count) {
+            $parts[] = get_string('summarisetype', 'qtype_brickbuild', (object) [
+                'count' => $count,
+                'brick' => bricks::get_label($this->bricks[$typeno]),
+            ]);
+        }
+        return get_string('summarise', 'qtype_brickbuild', (object) [
+            'count' => $model->count(),
+            'bricks' => implode('; ', $parts),
+        ]);
     }
 
     #[\Override]
+    public function classify_response(array $response) {
+        $answer = $this->get_answer();
+        if (!$this->get_model($response)->count()) {
+            return array_fill(0, $answer->count(), question_classified_response::no_response());
+        }
+        $matched = array_flip($this->match_response($response));
+        $classified = [];
+        for ($i = 0; $i < $answer->count(); $i++) {
+            if (isset($matched[$i])) {
+                $classified[$i] = new question_classified_response(1, get_string('brickplaced', 'qtype_brickbuild'), 1);
+            } else {
+                $classified[$i] = new question_classified_response(0, get_string('bricknotplaced', 'qtype_brickbuild'), 0);
+            }
+        }
+        return $classified;
+    }
+
+    /**
+     * A response can be graded once it has a brick in it.
+     *
+     * @param array $response
+     * @return bool
+     */
+    #[\Override]
+    public function is_gradable_response(array $response) {
+        return $this->get_model($response)->count() > 0;
+    }
+
+    /**
+     * A response is complete when it has at least as many bricks as the
+     * answer, or with checkpartial, as soon as it has a brick. Complete
+     * responses are marked when Check is pressed, using a try; others are not.
+     *
+     * @param array $response
+     * @return bool
+     */
+    #[\Override]
     public function is_complete_response(array $response) {
-        return $this->get_model($response) !== '';
+        if ($this->checkpartial) {
+            return $this->is_gradable_response($response);
+        }
+        return $this->get_model($response)->count() >= $this->get_answer()->count();
     }
 
     #[\Override]
     public function get_validation_error(array $response) {
-        return $this->is_complete_response($response) ? '' : get_string('pleasebuild', 'qtype_brickbuild');
+        if ($this->is_complete_response($response)) {
+            return '';
+        }
+        $placed = $this->get_model($response)->count();
+        if (!$placed) {
+            return get_string('pleasebuild', 'qtype_brickbuild');
+        }
+        return get_string('pleasefinish', 'qtype_brickbuild', (object) [
+            'placed' => $placed,
+            'total' => $this->get_answer()->count(),
+        ]);
     }
 
+    /**
+     * Responses are the same if they make the same model, whatever order the
+     * bricks were listed in.
+     *
+     * @param array $prevresponse
+     * @param array $newresponse
+     * @return bool
+     */
     #[\Override]
     public function is_same_response(array $prevresponse, array $newresponse) {
-        return question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, self::FIELD);
+        return $this->get_model($prevresponse)->to_string() === $this->get_model($newresponse)->to_string();
+    }
+
+    /**
+     * Take away the bricks that are wrong, and with gravity, any left with
+     * nothing under them.
+     *
+     * @param array $response
+     * @return array
+     */
+    #[\Override]
+    public function clear_wrong_from_response(array $response) {
+        $right = $this->get_model($response)->subset(array_keys($this->match_response($response)));
+        [$right] = $right->clean($this->bricks, (int) $this->canvaswidth, (int) $this->canvasheight, (bool) $this->gravity);
+        $response[self::FIELD] = $right->to_string();
+        return $response;
     }
 
     #[\Override]
@@ -173,18 +294,22 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
     }
 
     /**
-     * Score one response: the share of correct parts, or with all-or-nothing
-     * grading, 1 only when every part is correct.
+     * Score one response. Partial credit is the correct bricks out of the
+     * bricks in the answer or in the response, whichever is more, so extra
+     * bricks cost marks. All or nothing is 1 only when the response is
+     * exactly the answer.
      *
      * @param array $response
      * @return float
      */
     protected function score_response(array $response): float {
         [$right, $total] = $this->get_num_parts_right($response);
+        $placed = $this->get_model($response)->count();
         if ($this->gradingmode == self::GRADING_ALL_OR_NOTHING) {
-            return $right === $total ? 1.0 : 0.0;
+            return ($right === $total && $placed === $total) ? 1.0 : 0.0;
         }
-        return $total ? $right / $total : 0.0;
+        $outof = max($total, $placed);
+        return $outof ? $right / $outof : 0.0;
     }
 
     #[\Override]
