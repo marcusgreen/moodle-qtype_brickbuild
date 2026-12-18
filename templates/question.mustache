@@ -25,7 +25,8 @@
     Context variables required for this template:
     * id - prefix for ids, unique on the page.
     * questiontext - the formatted question text.
-    * audiourl - the question audio, or empty; a big play button replaces the player when JavaScript runs.
+    * audiourl - the question audio, or empty. With JavaScript, a big listen button replaces the player
+      (styles.css, from the first paint, using the body's jsenabled class); without, the player shows.
     * readonly - whether the model can be changed.
     * pictureurl, imagealt - the uploaded picture and its description, if there is one.
     * drawnpicture - context for qtype_brickbuild/model drawing the answer, when there is no uploaded picture.
@@ -61,7 +62,7 @@
     <div class="brickbuild-qtext">
         {{#audiourl}}
         <div class="brickbuild-audio" data-region="audio">
-            <button type="button" class="btn brickbuild-audio-play" data-action="play" hidden
+            <button type="button" class="btn brickbuild-audio-play" data-action="play"
                     aria-label="{{#str}} questionaudiolabel, qtype_brickbuild {{/str}}" title="{{#str}} questionaudiolabel, qtype_brickbuild {{/str}}">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M3 9v6h4l5 5V4L7 9z"/>

@@ -279,8 +279,24 @@
     gap: 0.75rem;
 }
 
+/*
+ * The listen button needs JavaScript, so it shows only when Moodle has marked the page jsenabled
+ * (at the top of the body, before anything is drawn), and the browser's player is hidden then.
+ * Without JavaScript the player shows instead.
+ */
+.brickbuild-audio-play {
+    display: none;
+}
+
+.jsenabled .brickbuild-audio audio {
+    display: none;
+}
+
 /* More specific than Moodle's .btn, which comes later in the theme CSS. */
-.brickbuild-question .btn.brickbuild-audio-play {
+.jsenabled .brickbuild-question .btn.brickbuild-audio-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     --bs-btn-bg: #0f6cbf;
     --bs-btn-color: #fff;
     --bs-btn-hover-bg: #0c5699;
@@ -296,8 +312,8 @@
     color: var(--bs-btn-color);
 }
 
-.brickbuild-question .btn.brickbuild-audio-play:hover,
-.brickbuild-question .btn.brickbuild-audio-play:focus-visible {
+.jsenabled .brickbuild-question .btn.brickbuild-audio-play:hover,
+.jsenabled .brickbuild-question .btn.brickbuild-audio-play:focus-visible {
     background-color: var(--bs-btn-hover-bg);
     color: var(--bs-btn-hover-color);
 }
