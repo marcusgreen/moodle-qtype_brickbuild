@@ -207,3 +207,220 @@
         stroke: Highlight;
     }
 }
+
+/* Young learners: things a child can see instead of read. */
+.brickbuild-model .brickbuild-outline {
+    pointer-events: none;
+}
+
+.brickbuild-model .brickbuild-guide {
+    opacity: 0.25;
+}
+
+.brickbuild-model .brickbuild-guide rect {
+    stroke: #1d2125;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+}
+
+.brickbuild-model .brickbuild-next {
+    opacity: 0.5;
+}
+
+.brickbuild-model .brickbuild-next rect {
+    stroke: #0f6cbf;
+    stroke-width: 4;
+    stroke-dasharray: 8 5;
+}
+
+.brickbuild-tray-count {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    max-width: 2.5rem;
+}
+
+.brickbuild-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #1d2125;
+}
+
+.brickbuild-counter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 0.5rem;
+}
+
+.brickbuild-counter-brick {
+    width: 1.5rem;
+    height: 1rem;
+    border: 2px dashed #1d2125;
+    border-radius: 2px;
+}
+
+.brickbuild-counter-brick.brickbuild-counter-filled {
+    border-style: solid;
+    background: #d32f2f;
+}
+
+.brickbuild-qtext {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.brickbuild-audio-play {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    padding: 0.6rem;
+    border-radius: 50%;
+    background: #0f6cbf;
+    color: #fff;
+}
+
+.brickbuild-audio-play svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+}
+
+.brickbuild-audio-play.brickbuild-audio-playing {
+    box-shadow: 0 0 0 0.4rem rgba(15, 108, 191, 0.3);
+}
+
+.brickbuild-icon-button .brickbuild-icon {
+    font-size: 1.25em;
+    line-height: 1;
+}
+
+.brickbuild-model .brickbuild-locked {
+    cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+    .brickbuild-dot,
+    .brickbuild-counter-brick.brickbuild-counter-filled {
+        background: CanvasText;
+    }
+}
+
+/* Young mode. */
+.brickbuild-question {
+    position: relative;
+}
+
+.brickbuild-showme {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.brickbuild-showme-brick {
+    position: absolute;
+    width: 4rem;
+    height: auto;
+    transform: translate(-50%, -50%);
+}
+
+.brickbuild-showme-hand {
+    position: absolute;
+    width: 3.5rem;
+    height: 3.5rem;
+    transform: translate(-25%, -10%);
+}
+
+.brickbuild-showme-hand svg {
+    width: 100%;
+    height: 100%;
+    fill: #f5c9a0;
+    stroke: #5c3d24;
+    stroke-width: 1;
+}
+
+.brickbuild-bin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 64px;
+    margin-left: auto;
+    border: 3px dashed #6a737b;
+}
+
+.brickbuild-bin svg {
+    width: 2.25rem;
+    height: 2.25rem;
+    fill: #1d2125;
+}
+
+.brickbuild-bin.brickbuild-bin-over {
+    border-color: #ca3120;
+    background: #fbe3e0;
+}
+
+.brickbuild-bin.brickbuild-bin-over svg {
+    fill: #ca3120;
+}
+
+.brickbuild-icon-button svg {
+    width: 1.25em;
+    height: 1.25em;
+    fill: currentColor;
+    vertical-align: middle;
+}
+
+.brickbuild-sound-off,
+.brickbuild-muted .brickbuild-sound-on {
+    display: none;
+}
+
+.brickbuild-muted .brickbuild-sound-off {
+    display: inline;
+}
+
+.que.brickbuild .brickbuild-young .brickbuild-tray-brick {
+    min-width: 64px;
+    min-height: 64px;
+}
+
+.que.brickbuild .brickbuild-young .brickbuild-tray-brick svg {
+    max-height: 5rem;
+}
+
+.brickbuild-young .brickbuild-controls .btn {
+    min-height: 48px;
+}
+
+/* Cells at least 48px wide: on a small screen the canvas scrolls sideways instead of shrinking. */
+.brickbuild-young .brickbuild-build {
+    overflow-x: auto;
+}
+
+.que.brickbuild .brickbuild-young .brickbuild-build .brickbuild-model {
+    min-width: calc(var(--brickbuild-cols, 12) * 48px);
+}
+
+/* Pictures on Check and Try again, for children who cannot read them. */
+.que.brickbuild:has(.brickbuild-young) .im-controls [name$="_-submit"],
+.que.brickbuild:has(.brickbuild-young) .im-controls [name$="_-tryagain"] {
+    min-height: 3rem;
+    padding: 0.5rem 1.25rem;
+    font-size: 1.15rem;
+}
+
+.que.brickbuild:has(.brickbuild-young) .im-controls [name$="_-submit"]::before {
+    content: "\2714\00a0";
+    color: #357a32;
+    font-size: 1.4em;
+}
+
+.que.brickbuild:has(.brickbuild-young) [name$="_-tryagain"]::before {
+    content: "\21bb\00a0";
+    font-size: 1.4em;
+}

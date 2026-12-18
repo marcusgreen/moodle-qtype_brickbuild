@@ -25,6 +25,7 @@
     Context variables required for this template:
     * id - prefix for ids, unique on the page.
     * questiontext - the formatted question text.
+    * audiourl - the question audio, or empty; a big play button replaces the player when JavaScript runs.
     * readonly - whether the model can be changed.
     * pictureurl, imagealt - the uploaded picture and its description, if there is one.
     * drawnpicture - context for qtype_brickbuild/model drawing the answer, when there is no uploaded picture.
@@ -33,11 +34,14 @@
     * fieldname, value - the hidden field holding the model.
     * config - JSON for the builder JavaScript.
     * summary - what the model has, in review.
+    * youngmode - whether the question is set up for young learners who cannot read yet.
+    * canvaswidth - the width of the canvas in studs, for the smallest size it may shrink to.
 
     Example context (json):
     {
         "id": "q1-bb",
         "questiontext": "Build this tower.",
+        "audiourl": "",
         "readonly": false,
         "pictureurl": "",
         "imagealt": "A tower",
@@ -48,18 +52,31 @@
         "fieldname": "q1:1_model",
         "value": "",
         "config": "{}",
-        "summary": ""
+        "summary": "",
+        "youngmode": false,
+        "canvaswidth": 12
     }
 }}
-<div class="brickbuild-question" id="{{id}}" data-config="{{config}}">
-    <div class="qtext">{{{questiontext}}}</div>
+<div class="brickbuild-question{{#youngmode}} brickbuild-young{{/youngmode}}" id="{{id}}" data-config="{{config}}">
+    <div class="brickbuild-qtext">
+        {{#audiourl}}
+        <div class="brickbuild-audio" data-region="audio">
+            <button type="button" class="btn brickbuild-audio-play" data-action="play" hidden
+                    aria-label="{{#str}} questionaudiolabel, qtype_brickbuild {{/str}}" title="{{#str}} questionaudiolabel, qtype_brickbuild {{/str}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <audio controls preload="none" src="{{audiourl}}"></audio>
+        </div>
+        {{/audiourl}}
+        <div class="qtext">{{{questiontext}}}</div>
+    </div>
     <div class="brickbuild-layout">
         <figure class="brickbuild-picture">
             <figcaption>{{#str}} picturecaption, qtype_brickbuild {{/str}}</figcaption>
             {{#pictureurl}}<img src="{{pictureurl}}" alt="{{imagealt}}" class="img-fluid">{{/pictureurl}}
             {{#drawnpicture}}{{> qtype_brickbuild/model }}{{/drawnpicture}}
         </figure>
-        <figure class="brickbuild-build">
+        <figure class="brickbuild-build" style="--brickbuild-cols: {{canvaswidth}}">
             <figcaption>{{#str}} canvascaption, qtype_brickbuild {{/str}}</figcaption>
             {{#canvas}}{{> qtype_brickbuild/model }}{{/canvas}}
         </figure>

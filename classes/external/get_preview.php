@@ -166,7 +166,8 @@ class get_preview extends external_api {
             'id' => self::ID,
             'tray' => $renderer->get_tray($question, $answer, self::ID),
         ]);
-        $result['config'] = json_encode($renderer->get_config($question, self::ID));
+        // Teachers build the answer with the ordinary builder, whatever the question is set up for.
+        $result['config'] = json_encode(['youngmode' => false] + $renderer->get_config($question, self::ID));
         return $result;
     }
 

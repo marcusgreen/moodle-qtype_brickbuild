@@ -95,6 +95,8 @@ final class get_preview_test extends \core_external\tests\externallib_testcase {
         $this->assertSame(12, $config['canvaswidth']);
         $this->assertSame('brickbuild-preview-type1', $config['types'][1]['symbol']);
         $this->assertSame([1], $config['types'][2]['studs']);
+        // Teachers build with the ordinary builder, even for young learners.
+        $this->assertFalse($config['youngmode']);
     }
 
     public function test_bad_brick_type_is_explained_and_not_used(): void {

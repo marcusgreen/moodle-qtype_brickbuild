@@ -375,7 +375,7 @@ bundled builder JS in `mobile/`.
    marks.
 5. **Builder JS** *(done, without Behat)* – drag, gravity, keyboard, hidden input, undo/clear, live region;
    then author mode in the edit form via `get_preview`. Behat.
-6. **Young learners** – everything a child who cannot read needs, section 19.
+6. **Young learners** *(done; colour patterns still to do)* – everything a child who cannot read needs, section 19.
    It takes in the hints (lock, next brick), confetti and colour-blind aids that were
    planned for polishing.
 7. **Polish** – settings defaults, responsive layout, Behat, README, user docs,

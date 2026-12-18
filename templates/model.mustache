@@ -35,6 +35,8 @@
     * symbols - id, body, studs, fill, edge, shine, shinecolour, glass, lines for each brick type.
     * bricks - index, typeno, col, row, x, y, symbol, label, and in review mark (correct, incorrect, cx, cy, r).
     * missing - x, y, width, height of each missing brick, in review.
+    * outlines - class, symbol, x, y, width, height of each faint brick drawn under the model: the guide,
+      and the next brick when a hint shows it.
     * hasmarks - whether this is review with marks.
 
     Example context (json):
@@ -56,6 +58,7 @@
         "bricks": [{"index": 0, "typeno": 0, "col": 0, "row": 0, "x": 0, "y": 152, "symbol": "q1-bb-canvas-type0",
             "label": "red brick, 2 wide, at column 1, row 1", "mark": {"correct": true, "cx": 40, "cy": 24, "r": 11} }],
         "missing": [{"x": 82, "y": 154, "width": 76, "height": 44}],
+        "outlines": [{"class": "brickbuild-guide", "symbol": "q1-bb-canvas-type0", "x": 0, "y": 152, "width": 80, "height": 48}],
         "hasmarks": true
     }
 }}
@@ -72,6 +75,12 @@
     {{#grid}}<path class="brickbuild-grid" d="{{grid}}"/>{{/grid}}
     <path class="brickbuild-baseplate-studs" d="{{baseplatestuds}}"/>
     <rect class="brickbuild-baseplate" x="0" y="{{baseplatey}}" width="{{width}}" height="{{baseplateheight}}"/>
+    {{#outlines}}
+    <g class="brickbuild-outline {{class}}" transform="translate({{x}} {{y}})" aria-hidden="true">
+        <use href="#{{symbol}}"/>
+        <rect x="1" y="1" width="{{width}}" height="{{height}}" rx="3" fill="none"/>
+    </g>
+    {{/outlines}}
     <g class="brickbuild-bricks" data-region="bricks">
         {{#bricks}}
         <g class="brickbuild-brick{{#mark.correct}} brickbuild-brick-correct{{/mark.correct}}{{#mark.incorrect}} brickbuild-brick-incorrect{{/mark.incorrect}}"

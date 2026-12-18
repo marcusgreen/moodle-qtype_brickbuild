@@ -145,4 +145,128 @@ final class renderer_test extends \advanced_testcase {
         $this->assertStringNotContainsString('brickbuild-grid', $this->render(''));
         $this->assertStringContainsString('brickbuild-grid', $this->render('', false, ['showgrid' => true]));
     }
+
+    /**
+     * Render the tower question with interactive behaviour after some steps.
+     *
+     * @param array $steps each [field => value] posted in turn, e.g. ['model' => ..., '-submit' => 1].
+     * @param array $hints the hints of the question.
+     * @return string the HTML.
+     */
+    protected function render_interactive(array $steps, array $hints): string {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/');
+        $question = \test_question_maker::make_question('brickbuild', 'tower');
+        $question->hints = $hints;
+        $quba = \question_engine::make_questions_usage_by_activity('qtype_brickbuild', \context_system::instance());
+        $quba->set_preferred_behaviour('interactive');
+        $slot = $quba->add_question($question, 1);
+        $quba->start_all_questions();
+        foreach ($steps as $data) {
+            $quba->process_all_actions(time(), $quba->prepare_simulated_post_data([$slot => $data]));
+        }
+        return $quba->render_question($slot, new \question_display_options());
+    }
+
+    public function test_tray_shows_dots_for_bricks_left(): void {
+        $html = $this->render('0:0,0;1:0,1');
+        // The blue brick: 2 in the tray, 1 used, so 1 dot. Unlimited types have none.
+        $count = '~brickbuild-tray-brick[^"]*" data-type="%d".*?data-region="count"[^>]*>(.*?)</span>\s*</button>~s';
+        preg_match(sprintf($count, 1), $html, $blue);
+        $this->assertSame(1, substr_count($blue[1], 'brickbuild-dot'));
+        preg_match(sprintf($count, 0), $html, $red);
+        $this->assertSame(0, substr_count($red[1], 'brickbuild-dot'));
+    }
+
+    public function test_guide_outlines_the_answer_on_the_canvas(): void {
+        $html = $this->render('', false, ['guide' => \qtype_brickbuild_question::GUIDE_OUTLINE]);
+        $this->assertSame(3, substr_count($html, 'brickbuild-outline brickbuild-guide'));
+        $this->assertStringNotContainsString('brickbuild-guide', $this->render(''));
+    }
+
+    public function test_question_audio_has_a_play_button(): void {
+        global $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $context = \context_system::instance();
+        get_file_storage()->create_file_from_string([
+            'contextid' => $context->id, 'component' => 'qtype_brickbuild', 'filearea' => 'questionaudio',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'question.mp3',
+        ], 'not really a sound');
+        $html = $this->render('', false, ['id' => 0, 'contextid' => $context->id]);
+        $this->assertStringContainsString('data-action="play"', $html);
+        $player = '~<audio controls preload="none" src="[^"]*/questionaudio/[^"]*/question.mp3"~';
+        $this->assertMatchesRegularExpression($player, $html);
+        $this->assertStringNotContainsString('data-region="audio"', $this->render(''));
+    }
+
+    public function test_too_few_bricks_shows_a_brick_counter(): void {
+        $html = $this->render_interactive([['model' => '0:0,0', '-submit' => 1]], []);
+        $this->assertStringContainsString(
+            get_string('pleasefinish', 'qtype_brickbuild', (object) ['placed' => 1, 'total' => 3]),
+            $html
+        );
+        $this->assertSame(3, substr_count($html, 'brickbuild-counter-brick'));
+        $this->assertSame(1, substr_count($html, 'brickbuild-counter-filled'));
+    }
+
+    public function test_hint_shows_the_next_brick_and_locks_the_right_ones(): void {
+        $hints = [new \qtype_brickbuild\hint(1, 'Look again.', FORMAT_HTML, true, false, true, true)];
+        // Three bricks, so Check marks them: the red brick is right, the yellow arch on it and the
+        // second red brick are not.
+        $html = $this->render_interactive([
+            ['model' => '0:0,0;3:0,1;0:6,0', '-submit' => 1],
+            ['-tryagain' => 1],
+        ], $hints);
+
+        // The next brick of the answer, the blue one, is outlined where it goes.
+        $this->assertSame(1, substr_count($html, 'brickbuild-outline brickbuild-next'));
+        $this->assertStringContainsString('-type1"', $html);
+        // The red brick is locked; the arch is not.
+        $this->assertStringContainsString('&quot;locked&quot;:[&quot;0:0,0&quot;]', $html);
+    }
+
+    public function test_no_picture_hints_before_a_try_or_without_the_options(): void {
+        $plain = [new \qtype_brickbuild\hint(1, 'Look again.', FORMAT_HTML, true, false, false, false)];
+        $html = $this->render_interactive([
+            ['model' => '0:0,0;3:0,1;0:6,0', '-submit' => 1],
+            ['-tryagain' => 1],
+        ], $plain);
+        $this->assertStringNotContainsString('brickbuild-next', $html);
+        $this->assertStringContainsString('&quot;locked&quot;:[]', $html);
+
+        $html = $this->render_interactive([['model' => '0:0,0']], [new \qtype_brickbuild\hint(
+            1,
+            'x',
+            FORMAT_HTML,
+            true,
+            false,
+            true,
+            true
+        )]);
+        $this->assertStringNotContainsString('brickbuild-next', $html);
+    }
+
+    public function test_young_mode_has_bin_show_me_and_mute(): void {
+        $html = $this->render('', false, ['youngmode' => true]);
+        $this->assertStringContainsString('class="brickbuild-question brickbuild-young"', $html);
+        $this->assertStringContainsString('data-region="bin"', $html);
+        $this->assertStringContainsString('data-action="showme"', $html);
+        $this->assertStringContainsString('data-action="mute"', $html);
+        // The written help is only for screen readers.
+        $this->assertStringContainsString('class="brickbuild-help visually-hidden"', $html);
+        $this->assertStringContainsString('&quot;youngmode&quot;:true', $html);
+        $this->assertStringContainsString('--brickbuild-cols: 12', $html);
+    }
+
+    public function test_no_young_mode_parts_otherwise(): void {
+        $html = $this->render('');
+        $this->assertStringContainsString('class="brickbuild-question"', $html);
+        $this->assertStringNotContainsString('data-region="bin"', $html);
+        $this->assertStringNotContainsString('data-action="showme"', $html);
+        $this->assertStringContainsString('class="brickbuild-help"', $html);
+        $this->assertStringContainsString('&quot;youngmode&quot;:false', $html);
+    }
 }

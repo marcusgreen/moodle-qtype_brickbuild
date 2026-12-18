@@ -44,6 +44,12 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
     /** Radius of the correct / incorrect marks in review. */
     const MARK_RADIUS = 11;
 
+    /** Seconds after marking during which the model counts as just marked, so confetti is thrown. */
+    const JUST_MARKED_WINDOW = 30;
+
+    /** Most dots shown for the bricks left in the tray; more are shown as a number. */
+    const MAX_DOTS = 10;
+
     #[\Override]
     public function formulation_and_controls(question_attempt $qa, question_display_options $options) {
         /** @var qtype_brickbuild_question $question */
@@ -58,6 +64,25 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             $question->positionmode == qtype_brickbuild_question::POSITION_ANYWHERE,
             (bool) $question->gravity
         ) : null;
+
+        // Faint bricks drawn on the canvas: the guide, and the next brick when a hint shows it.
+        $outlines = [];
+        if ($question->guide == qtype_brickbuild_question::GUIDE_OUTLINE && !$showcorrectness) {
+            foreach ($question->get_answer()->get_bricks() as $brick) {
+                $outlines[] = [$brick, 'brickbuild-guide'];
+            }
+        }
+        $locked = [];
+        $hint = $options->readonly ? null : $this->get_try_hint($qa);
+        if ($hint) {
+            [$right, $next] = $this->get_hint_bricks($qa);
+            if ($hint->shownext && $next) {
+                $outlines[] = [$next, 'brickbuild-next'];
+            }
+            if ($hint->lockcorrect) {
+                $locked = $right;
+            }
+        }
         $canvaslabel = $model->count()
             ? get_string('canvaslabel', 'qtype_brickbuild', $question->summarise_response($response))
             : get_string('canvasempty', 'qtype_brickbuild');
@@ -67,7 +92,8 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             $idprefix . '-canvas',
             $canvaslabel,
             (bool) $question->showgrid,
-            $marks
+            $marks,
+            $outlines
         );
         if (!$options->readonly) {
             // The canvas the builder works on.
@@ -97,18 +123,155 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             'tray' => $options->readonly ? [] : $this->get_tray($question, $model, $idprefix . '-canvas'),
             'fieldname' => $qa->get_qt_field_name(qtype_brickbuild_question::FIELD),
             'value' => $model->to_string(),
-            'config' => json_encode($this->get_config($question, $idprefix . '-canvas')),
+            'config' => json_encode($this->get_config($question, $idprefix . '-canvas') + ['locked' => $locked]),
+            'audiourl' => $this->get_audio_url($qa),
             'summary' => $showcorrectness ? ($question->summarise_response($response) ?? '') : '',
+            'youngmode' => (bool) $question->youngmode,
+            'canvaswidth' => (int) $question->canvaswidth,
         ];
         $output = $this->render_from_template('qtype_brickbuild/question', $context);
         if (!$options->readonly) {
             $this->page->requires->js_call_amd('qtype_brickbuild/builder', 'init', [$idprefix]);
         }
 
+        if ($this->get_audio_url($qa)) {
+            $this->page->requires->js_call_amd('qtype_brickbuild/audio', 'init', [$idprefix]);
+        }
+        if (
+            $showcorrectness && $qa->get_state() == question_state::$gradedright
+                && $qa->get_last_step()->get_timecreated() >= time() - self::JUST_MARKED_WINDOW
+        ) {
+            $this->page->requires->js_call_amd('qtype_brickbuild/confetti', 'init');
+            if ($question->youngmode) {
+                $this->page->requires->js_call_amd('qtype_brickbuild/sound', 'play', ['right']);
+            }
+        }
+
         if ($qa->get_state() == question_state::$invalid) {
-            $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
+            $output .= html_writer::div($question->get_validation_error($response)
+                . $this->brick_counter($model->count(), $question->get_answer()->count()), 'validationerror');
         }
         return $output;
+    }
+
+    /**
+     * A row of brick outlines, one for each brick of the answer, filled for each brick
+     * placed: "2 of 3" for children who cannot read the words beside it.
+     *
+     * @param int $placed
+     * @param int $total
+     * @return string HTML, empty when there is nothing to count.
+     */
+    protected function brick_counter(int $placed, int $total): string {
+        if (!$total || $total > 30) {
+            return '';
+        }
+        $bricks = '';
+        for ($i = 0; $i < $total; $i++) {
+            $bricks .= html_writer::span('', 'brickbuild-counter-brick' . ($i < $placed ? ' brickbuild-counter-filled' : ''));
+        }
+        return html_writer::div($bricks, 'brickbuild-counter', ['aria-hidden' => 'true']);
+    }
+
+    /**
+     * The hint that applies to the try the student is on now, after Try again.
+     *
+     * The interactive behaviour shows a hint while it waits for Try again; its
+     * picture options (lock the right bricks, show the next brick) then help
+     * with the next try.
+     *
+     * @param question_attempt $qa
+     * @return \qtype_brickbuild\hint|null
+     */
+    protected function get_try_hint(question_attempt $qa): ?\qtype_brickbuild\hint {
+        $behaviour = $qa->get_behaviour();
+        if (
+            !($behaviour instanceof qbehaviour_interactive) || $behaviour->is_try_again_state()
+                || !$qa->get_state()->is_active()
+        ) {
+            return null;
+        }
+        $triesleft = $qa->get_last_behaviour_var('_triesleft');
+        $question = $qa->get_question();
+        $used = count($question->hints) + 1 - (int) $triesleft;
+        if ($triesleft === null || $used < 1) {
+            return null;
+        }
+        $hint = $question->get_hint($used - 1, $qa);
+        return $hint instanceof \qtype_brickbuild\hint ? $hint : null;
+    }
+
+    /**
+     * What the last Check found: the bricks that were right, and the next brick
+     * of the answer that was missing (the lowest), where it goes.
+     *
+     * @param question_attempt $qa
+     * @return array [list of "type:col,row" for the right bricks, the next brick or null].
+     */
+    protected function get_hint_bricks(question_attempt $qa): array {
+        /** @var qtype_brickbuild_question $question */
+        $question = $qa->get_question();
+        // The model as it was when Check was last pressed.
+        $value = null;
+        $checked = false;
+        for ($i = $qa->get_num_steps() - 1; $i >= 0; $i--) {
+            $step = $qa->get_step($i);
+            $checked = $checked || $step->has_behaviour_var('submit');
+            if ($checked && $step->has_qt_var(qtype_brickbuild_question::FIELD)) {
+                $value = $step->get_qt_var(qtype_brickbuild_question::FIELD);
+                break;
+            }
+        }
+        $model = $question->get_model([qtype_brickbuild_question::FIELD => (string) $value]);
+        [$matches, $dcol, $drow] = $model->match_with_offset(
+            $question->get_answer(),
+            $question->positionmode == qtype_brickbuild_question::POSITION_ANYWHERE,
+            (bool) $question->gravity
+        );
+        $right = [];
+        foreach (array_keys($matches) as $i) {
+            $brick = $model->get_bricks()[$i];
+            $right[] = "{$brick['type']}:{$brick['col']},{$brick['row']}";
+        }
+        $next = null;
+        $found = array_flip($matches);
+        foreach ($question->get_answer()->get_bricks() as $i => $brick) {
+            if (!isset($found[$i])) {
+                $next = ['type' => $brick['type'], 'col' => $brick['col'] - $dcol, 'row' => $brick['row'] - $drow];
+                break;
+            }
+        }
+        return [$right, $next];
+    }
+
+    /**
+     * The URL of the question audio, if the question has any.
+     *
+     * @param question_attempt $qa
+     * @return string the URL, or empty.
+     */
+    protected function get_audio_url(question_attempt $qa): string {
+        $question = $qa->get_question();
+        $files = get_file_storage()->get_area_files(
+            $question->contextid,
+            'qtype_brickbuild',
+            qtype_brickbuild::FILEAREA_AUDIO,
+            $question->id,
+            'id',
+            false
+        );
+        $file = reset($files);
+        if (!$file) {
+            return '';
+        }
+        return moodle_url::make_pluginfile_url(
+            $question->contextid,
+            'qtype_brickbuild',
+            qtype_brickbuild::FILEAREA_AUDIO,
+            $qa->get_usage_id() . '/' . $qa->get_slot() . '/' . $question->id,
+            $file->get_filepath(),
+            $file->get_filename()
+        )->out(false);
     }
 
     /**
@@ -121,6 +284,8 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
      * @param bool $showgrid whether to draw grid lines.
      * @param array|null $marks [matches, columns moved, rows moved] from model::match_with_offset()
      *      to mark each brick correct or not and outline missing bricks, or null for no marks.
+     * @param array $outlines [brick, class] for faint bricks drawn under the model: the guide, and
+     *      the next brick when a hint shows it. Bricks that would be off the canvas are left out.
      * @return array for the qtype_brickbuild/model template.
      */
     public function get_model_context(
@@ -129,7 +294,8 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
         string $id,
         string $label,
         bool $showgrid,
-        ?array $marks = null
+        ?array $marks = null,
+        array $outlines = []
     ): array {
         $cw = bricks::CELL_WIDTH;
         $ch = bricks::CELL_HEIGHT;
@@ -198,6 +364,25 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             }
         }
 
+        $faint = [];
+        foreach ($outlines as [$brick, $class]) {
+            $type = $question->bricks[$brick['type']] ?? null;
+            if (
+                !$type || $brick['col'] < 0 || $brick['row'] < 0 || $brick['col'] + $type->width > $question->canvaswidth
+                    || $brick['row'] + $type->height > $question->canvasheight
+            ) {
+                continue;
+            }
+            $faint[] = [
+                'class' => $class,
+                'symbol' => "{$id}-type{$brick['type']}",
+                'x' => $n($brick['col'] * $cw),
+                'y' => $n($top + ($question->canvasheight - $brick['row'] - $type->height) * $ch),
+                'width' => $n($type->width * $cw),
+                'height' => $n($type->height * $ch),
+            ];
+        }
+
         $grid = '';
         if ($showgrid) {
             for ($c = 1; $c < $question->canvaswidth; $c++) {
@@ -229,6 +414,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             'symbols' => $symbols,
             'bricks' => $bricks,
             'missing' => $missing,
+            'outlines' => $faint,
             'hasmarks' => $marks !== null,
         ];
     }
@@ -279,6 +465,12 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
                 $item['left'] = max(0, $type->quantity - ($used[$typeno] ?? 0));
                 $item['label'] = get_string('traybrick', 'qtype_brickbuild', (object) ['brick' => $label, 'left' => $item['left']]);
                 $item['noneleft'] = $item['left'] === 0;
+                // Dots a child can count; a number when there are too many to count.
+                if ($item['left'] <= self::MAX_DOTS) {
+                    $item['dots'] = array_fill(0, $item['left'], ['dot' => true]);
+                } else {
+                    $item['number'] = $item['left'];
+                }
             }
             $tray[] = $item;
         }
@@ -309,6 +501,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
         return [
             'canvaswidth' => (int) $question->canvaswidth,
             'canvasheight' => (int) $question->canvasheight,
+            'youngmode' => (bool) $question->youngmode,
             'gravity' => (bool) $question->gravity,
             'cellwidth' => bricks::CELL_WIDTH,
             'cellheight' => bricks::CELL_HEIGHT,

@@ -32,6 +32,7 @@
 import {getStrings} from 'core/str';
 import Pending from 'core/pending';
 import {Rules, format, parse} from 'qtype_brickbuild/model';
+import * as Sound from 'qtype_brickbuild/sound';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -75,6 +76,8 @@ const loadStrings = () => {
         ['announceplaced', a('brick', 'col', 'row', 'count')],
         ['announceremoved', a('brick', 'count')],
         ['announceundone', '{count}'],
+        ['announcelocked', '{brick}'],
+        ['brickislocked'],
         ['canvasempty'],
     ];
     strings = getStrings(wanted.map(([key, param]) => ({key, component: 'qtype_brickbuild', param})))
@@ -120,7 +123,9 @@ class Builder {
     reload() {
         this.config = JSON.parse(this.root.dataset.config);
         this.rules = new Rules(this.config);
-        this.bricks = this.rules.settle(parse(this.field.value).filter((brick) => this.rules.types.has(brick.type)));
+        // Bricks a hint has locked because they were right: they cannot be moved or taken away.
+        this.locked = new Set(this.config.locked ?? []);
+        this.bricks = this.settle(parse(this.field.value).filter((brick) => this.rules.types.has(brick.type)));
         this.canvas = this.root.querySelector(SELECTORS.CANVAS);
         this.holding = null;
         // The bricks are buttons now; the caption "Your model" names the canvas.
@@ -132,6 +137,26 @@ class Builder {
         this.root.querySelectorAll(SELECTORS.TRAY_BRICK).forEach((button) => {
             button.disabled = false;
         });
+        // Young learners: a bin to take bricks away, sounds with a mute button, and a show-me animation.
+        this.young = !!this.config.youngmode;
+        this.bin = this.young ? this.root.querySelector('[data-region="bin"]') : null;
+        if (this.bin) {
+            this.bin.disabled = false;
+        }
+        this.showMute();
+        if (this.young && !this.shownOnce) {
+            this.shownOnce = true;
+            let seen = false;
+            try {
+                seen = window.localStorage.getItem('qtype_brickbuild_showme') === '1';
+                window.localStorage.setItem('qtype_brickbuild_showme', '1');
+            } catch (e) {
+                seen = false;
+            }
+            if (!seen) {
+                setTimeout(() => this.showMe(), 600);
+            }
+        }
         // Drawing what the field holds is not a change: leave the field as it is,
         // so the form can still say what is wrong with what was typed.
         this.render(null, false);
@@ -201,6 +226,91 @@ class Builder {
     }
 
     /**
+     * A small padlock at the top right of a locked brick.
+     *
+     * @param {Object} brick
+     * @returns {SVGGElement}
+     */
+    drawPadlock(brick) {
+        const type = this.type(brick);
+        const g = document.createElementNS(SVGNS, 'g');
+        g.setAttribute('class', 'brickbuild-padlock');
+        g.setAttribute('transform', `translate(${type.width * this.config.cellwidth - 18} 6)`);
+        g.setAttribute('aria-hidden', 'true');
+        const shackle = document.createElementNS(SVGNS, 'path');
+        shackle.setAttribute('d', 'M3,8V5a4,4 0 0 1 8,0V8');
+        shackle.setAttribute('fill', 'none');
+        shackle.setAttribute('stroke', '#1d2125');
+        shackle.setAttribute('stroke-width', '2');
+        const body = document.createElementNS(SVGNS, 'rect');
+        body.setAttribute('x', 0);
+        body.setAttribute('y', 7);
+        body.setAttribute('width', 14);
+        body.setAttribute('height', 10);
+        body.setAttribute('rx', 2);
+        body.setAttribute('fill', '#1d2125');
+        g.append(shackle, body);
+        return g;
+    }
+
+    /**
+     * Whether a brick is locked by a hint.
+     *
+     * @param {Object} brick
+     * @returns {boolean}
+     */
+    isLocked(brick) {
+        return this.locked.has(`${brick.type}:${brick.col},${brick.row}`);
+    }
+
+    /**
+     * Let bricks fall as the rules say, except locked bricks, which stay where they are.
+     *
+     * @param {Array} bricks
+     * @returns {Array}
+     */
+    settle(bricks) {
+        if (!this.rules.gravity) {
+            return [...bricks];
+        }
+        const settled = [];
+        [...bricks].sort((a, b) => (a.row - b.row) || (a.col - b.col) || (a.type - b.type)).forEach((brick) => {
+            let row = brick.row;
+            if (!this.isLocked(brick)) {
+                while (row > 0 && !this.rules.supported({...brick, row}, settled)
+                        && this.rules.fits({...brick, row: row - 1}, settled)) {
+                    row--;
+                }
+            }
+            settled.push({...brick, row});
+        });
+        return settled;
+    }
+
+    /**
+     * Show how many of a brick type are left: dots to count, a number when there
+     * are many, nothing when there are as many as are wanted.
+     *
+     * @param {HTMLElement} count
+     * @param {number} left
+     */
+    drawCount(count, left) {
+        count.replaceChildren();
+        if (left === Infinity) {
+            return;
+        }
+        if (left > 10) {
+            count.textContent = '×' + left;
+            return;
+        }
+        for (let i = 0; i < left; i++) {
+            const dot = document.createElement('span');
+            dot.className = 'brickbuild-dot';
+            count.append(dot);
+        }
+    }
+
+    /**
      * Redraw the bricks, the tray and the controls from the model, and save it in the field.
      *
      * @param {number|null} focusIndex the brick to focus afterwards, if any.
@@ -211,8 +321,13 @@ class Builder {
         group.replaceChildren();
         this.bricks.forEach((brick, index) => {
             const g = this.drawBrick(brick, 'brickbuild-brick');
-            const label = fill(this.strings, 'brickat', this.describe(brick));
+            const label = fill(this.strings, 'brickat', this.describe(brick))
+                + (this.isLocked(brick) ? ' ' + this.strings.brickislocked : '');
             g.dataset.index = index;
+            if (this.isLocked(brick)) {
+                g.classList.add('brickbuild-locked');
+                g.append(this.drawPadlock(brick));
+            }
             g.setAttribute('role', 'button');
             g.setAttribute('tabindex', index === (focusIndex ?? 0) ? '0' : '-1');
             g.setAttribute('aria-label', label);
@@ -237,7 +352,7 @@ class Builder {
                 : fill(this.strings, 'traybrick', {brick: type.label, left});
             button.setAttribute('aria-label', label);
             button.title = label;
-            button.querySelector(SELECTORS.COUNT).textContent = left === Infinity ? '∞' : '×' + left;
+            this.drawCount(button.querySelector(SELECTORS.COUNT), left);
             button.classList.toggle('brickbuild-noneleft', left <= 0);
             button.setAttribute('aria-pressed', this.holding && !this.holding.from && this.holding.brick.type === typeno
                 ? 'true' : 'false');
@@ -270,7 +385,7 @@ class Builder {
      */
     change(bricks, focusIndex = null) {
         this.undoStack.push(format(this.bricks));
-        this.bricks = this.rules.settle(bricks);
+        this.bricks = this.settle(bricks);
         this.render(focusIndex);
     }
 
@@ -354,7 +469,7 @@ class Builder {
         this.holding = null;
         this.canvas.querySelector('.brickbuild-ghost')?.remove();
         if (from) {
-            this.bricks = this.rules.settle([...this.bricks, from]);
+            this.bricks = this.settle([...this.bricks, from]);
         }
         this.render(from ? this.indexOf(from) : null);
         if (announce) {
@@ -375,6 +490,7 @@ class Builder {
         const landed = this.rules.land(this.holding.cursor, this.others());
         if (!landed) {
             this.announce('announcecannot');
+            this.sound('cannot');
             return false;
         }
         const from = this.holding.from;
@@ -382,8 +498,8 @@ class Builder {
         this.canvas.querySelector('.brickbuild-ghost')?.remove();
         if (from) {
             // Undo goes back to before the brick was picked up.
-            this.undoStack.push(format(this.rules.settle([...this.bricks, from])));
-            this.bricks = this.rules.settle([...this.bricks, landed]);
+            this.undoStack.push(format(this.settle([...this.bricks, from])));
+            this.bricks = this.settle([...this.bricks, landed]);
             this.render(focus ? this.indexOf(landed) : null);
         } else {
             this.change([...this.bricks, landed], null);
@@ -392,6 +508,7 @@ class Builder {
             }
         }
         this.announce('announceplaced', {...this.describe(landed), count: this.bricks.length});
+        this.sound('land');
         return true;
     }
 
@@ -418,6 +535,7 @@ class Builder {
         }
         this.change(this.bricks.filter((other) => other !== brick), Math.min(index, this.bricks.length - 2));
         this.announce('announceremoved', {brick: this.type(brick).label, count: this.bricks.length});
+        this.sound('remove');
     }
 
     /**
@@ -498,6 +616,7 @@ class Builder {
         }
         if (this.holding) {
             this.follow(e);
+            this.bin?.classList.toggle('brickbuild-bin-over', this.overBin(e));
         }
     }
 
@@ -513,21 +632,19 @@ class Builder {
             return;
         }
         const pending = new Pending('qtype_brickbuild/drop');
-        if (this.cellAt(e)) {
+        this.bin?.classList.remove('brickbuild-bin-over');
+        if (this.young && this.overBin(e)) {
+            this.binHeld();
+        } else if (this.cellAt(e)) {
             if (!this.drop()) {
                 this.cancel(false);
             }
-        } else if (this.holding.from) {
+        } else if (this.holding.from && !this.young) {
             // Dragged off the canvas: take it away.
-            const from = this.holding.from;
-            this.holding = null;
-            this.canvas.querySelector('.brickbuild-ghost')?.remove();
-            this.undoStack.push(format(this.rules.settle([...this.bricks, from])));
-            this.bricks = this.rules.settle(this.bricks);
-            this.render();
-            this.announce('announceremoved', {brick: this.type(from).label, count: this.bricks.length});
+            this.binHeld();
         } else {
-            this.cancel(false);
+            // Young learners drag off the canvas by accident: put the brick back.
+            this.cancel(!!this.holding.from);
         }
         // A drag ends with a click on what it started on; do not treat that as a choice.
         this.ignoreClick = true;
@@ -535,6 +652,114 @@ class Builder {
             this.ignoreClick = false;
         }, 0);
         pending.resolve();
+    }
+
+    /**
+     * Play a sound, for young learners only.
+     *
+     * @param {string} name
+     */
+    sound(name) {
+        if (this.young) {
+            Sound.play(name);
+        }
+    }
+
+    /**
+     * Whether the pointer is over the bin.
+     *
+     * @param {PointerEvent} e
+     * @returns {boolean}
+     */
+    overBin(e) {
+        if (!this.bin) {
+            return false;
+        }
+        const box = this.bin.getBoundingClientRect();
+        return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+    }
+
+    /**
+     * Throw the held brick away: a brick from the canvas is taken away, a new one goes back in the tray.
+     */
+    binHeld() {
+        const from = this.holding?.from;
+        if (!from) {
+            this.cancel(false);
+            return;
+        }
+        this.holding = null;
+        this.canvas.querySelector('.brickbuild-ghost')?.remove();
+        this.undoStack.push(format(this.settle([...this.bricks, from])));
+        this.bricks = this.settle(this.bricks);
+        this.render();
+        this.announce('announceremoved', {brick: this.type(from).label, count: this.bricks.length});
+        this.sound('remove');
+    }
+
+    /**
+     * Show whether sounds are on, on the mute button.
+     */
+    showMute() {
+        const button = this.root.querySelector('[data-action="mute"]');
+        if (button) {
+            const muted = Sound.isMuted();
+            button.setAttribute('aria-pressed', muted ? 'true' : 'false');
+            this.root.classList.toggle('brickbuild-muted', muted);
+        }
+    }
+
+    /**
+     * Show how to build: a hand drags the first brick in the tray onto the canvas.
+     * Still pictures instead of movement when the device asks for reduced motion.
+     */
+    showMe() {
+        const button = this.root.querySelector(`${SELECTORS.TRAY_BRICK}:not(.brickbuild-noneleft)`);
+        if (!button || this.root.querySelector('.brickbuild-showme')) {
+            return;
+        }
+        const pending = new Pending('qtype_brickbuild/showme');
+        const rootBox = this.root.getBoundingClientRect();
+        const from = button.getBoundingClientRect();
+        const canvasBox = this.canvas.getBoundingClientRect();
+        const start = {x: from.left + from.width / 2 - rootBox.left, y: from.top + from.height / 2 - rootBox.top};
+        const end = {
+            x: canvasBox.left + canvasBox.width / 2 - rootBox.left,
+            y: canvasBox.top + canvasBox.height * 0.8 - rootBox.top,
+        };
+
+        const overlay = document.createElement('div');
+        overlay.className = 'brickbuild-showme';
+        overlay.setAttribute('aria-hidden', 'true');
+        const brick = button.querySelector('svg').cloneNode(true);
+        brick.classList.add('brickbuild-showme-brick');
+        const hand = document.createElement('div');
+        hand.className = 'brickbuild-showme-hand';
+        hand.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 2a2 2 0 0 1 2 2v6.2l1-.1V7a2 2 0 0 1 4 0v3.5l1 .1V9a2 2 0 0 1 4 '
+            + '0v6.5c0 3.6-2.9 6.5-6.5 6.5h-2.2a6 6 0 0 1-4.6-2.2L3.3 14.4a1.8 1.8 0 0 1 2.6-2.4L7 13.1V4a2 2 0 0 1 2-2z"/></svg>';
+        overlay.append(brick, hand);
+        overlay.style.transform = `translate(${start.x}px, ${start.y}px)`;
+        this.root.append(overlay);
+
+        const finish = () => {
+            overlay.remove();
+            pending.resolve();
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setTimeout(() => {
+                overlay.style.transform = `translate(${end.x}px, ${end.y}px)`;
+            }, 1200);
+            setTimeout(finish, 2600);
+            return;
+        }
+        const moved = `translate(${end.x}px, ${end.y}px)`;
+        overlay.animate([
+            {transform: `translate(${start.x}px, ${start.y}px)`, opacity: 0},
+            {transform: `translate(${start.x}px, ${start.y}px)`, opacity: 1, offset: 0.15},
+            {transform: moved, opacity: 1, offset: 0.7},
+            {transform: moved, opacity: 1, offset: 0.85},
+            {transform: moved, opacity: 0},
+        ], {duration: 2800, easing: 'ease-in-out'}).finished.then(finish, finish);
     }
 
     /**
@@ -551,7 +776,7 @@ class Builder {
             const brickElement = e.target.closest(`${SELECTORS.CANVAS} ${SELECTORS.BRICK}`);
             if (trayButton && !trayButton.disabled) {
                 this.press = {x: e.clientX, y: e.clientY, typeno: Number(trayButton.dataset.type), dragging: false};
-            } else if (brickElement && !this.holding) {
+            } else if (brickElement && !this.holding && !this.isLocked(this.bricks[Number(brickElement.dataset.index)])) {
                 const brick = this.bricks[Number(brickElement.dataset.index)];
                 const cell = this.cellAt(e);
                 this.press = {
@@ -601,12 +826,23 @@ class Builder {
                 if (e.detail === 0) {
                     this.canvas.focus();
                 }
+            } else if (action === 'bin') {
+                // Choose or pick up a brick, then press the bin: also how keyboard users use it.
+                if (this.holding) {
+                    this.binHeld();
+                }
+            } else if (action === 'mute') {
+                Sound.setMuted(!Sound.isMuted());
+                this.showMute();
+            } else if (action === 'showme') {
+                this.showMe();
             } else if (action === 'undo') {
                 this.undo();
             } else if (action === 'clear') {
                 this.cancel(false);
-                if (this.bricks.length) {
-                    this.change([]);
+                const kept = this.bricks.filter((brick) => this.isLocked(brick));
+                if (this.bricks.length > kept.length) {
+                    this.change(kept);
                     this.announce('announcecleared');
                 }
             } else if (this.holding && e.target.closest(SELECTORS.CANVAS)) {
@@ -639,6 +875,10 @@ class Builder {
             this.undo();
             return;
         }
+        if (this.holding && e.target.closest?.('button') && ['Enter', ' '].includes(e.key)) {
+            // A button, such as the bin, takes the key as a click.
+            return;
+        }
         if (this.holding) {
             const moves = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
             if (moves[e.key]) {
@@ -668,6 +908,11 @@ class Builder {
             return;
         }
         const index = Number(brickElement.dataset.index);
+        if (['Enter', ' ', 'Delete', 'Backspace'].includes(e.key) && this.isLocked(this.bricks[index])) {
+            e.preventDefault();
+            this.announce('announcelocked', {brick: this.type(this.bricks[index]).label});
+            return;
+        }
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             const brick = this.bricks[index];
@@ -695,7 +940,7 @@ class Builder {
         if (previous === undefined) {
             return;
         }
-        this.bricks = this.rules.settle(parse(previous).filter((brick) => this.rules.types.has(brick.type)));
+        this.bricks = this.settle(parse(previous).filter((brick) => this.rules.types.has(brick.type)));
         this.render();
         this.announce('announceundone', {count: this.bricks.length});
     }
