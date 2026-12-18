@@ -474,6 +474,70 @@ class Builder {
     }
 
     /**
+     * The pointer moved during a press: start dragging once it has moved far enough.
+     *
+     * @param {PointerEvent} e
+     */
+    pointerMove(e) {
+        if (this.press && !this.press.dragging) {
+            if (Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) < DRAG_THRESHOLD) {
+                return;
+            }
+            this.press.dragging = true;
+            if (this.press.brick) {
+                this.hold(this.press.brick, this.press.brick);
+                this.holding.grab = this.press.grab;
+            } else if (this.rules.left(this.press.typeno, this.bricks) > 0) {
+                this.cancel(false);
+                this.hold({type: this.press.typeno, col: 0, row: this.config.canvasheight});
+            } else {
+                this.announce('announcenoneleft', {brick: this.rules.types.get(this.press.typeno).label});
+                this.press = null;
+                return;
+            }
+        }
+        if (this.holding) {
+            this.follow(e);
+        }
+    }
+
+    /**
+     * The press ended: put the dragged brick down, or take it away if it left the canvas.
+     *
+     * @param {PointerEvent} e
+     */
+    pointerUp(e) {
+        const press = this.press;
+        this.press = null;
+        if (!press?.dragging || !this.holding) {
+            return;
+        }
+        const pending = new Pending('qtype_brickbuild/drop');
+        if (this.cellAt(e)) {
+            if (!this.drop()) {
+                this.cancel(false);
+            }
+        } else if (this.holding.from) {
+            // Dragged off the canvas: take it away.
+            const from = this.holding.from;
+            this.holding = null;
+            this.canvas.querySelector('.brickbuild-ghost')?.remove();
+            this.undoStack.push(format(this.rules.settle([...this.bricks, from])));
+            this.bricks = this.rules.settle(this.bricks);
+            this.render();
+            this.announce('announceremoved', {brick: this.type(from).label, count: this.bricks.length});
+        } else {
+            this.cancel(false);
+        }
+        // A drag ends with a click on what it started on; do not treat that as a choice.
+        this.ignoreClick = true;
+        setTimeout(() => {
+            this.ignoreClick = false;
+        }, 0);
+        pending.resolve();
+    }
+
+    /**
      * Listen for the pointer and the keyboard, on the root so redrawn parts keep working.
      */
     listen() {
@@ -498,66 +562,24 @@ class Builder {
             } else {
                 return;
             }
-            (trayButton ?? e.target).setPointerCapture?.(e.pointerId);
-        });
-
-        root.addEventListener('pointermove', (e) => {
-            if (this.press && !this.press.dragging) {
-                if (Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) < DRAG_THRESHOLD) {
-                    return;
-                }
-                this.press.dragging = true;
-                if (this.press.brick) {
-                    this.hold(this.press.brick, this.press.brick);
-                    this.holding.grab = this.press.grab;
-                } else if (this.rules.left(this.press.typeno, this.bricks) > 0) {
-                    this.cancel(false);
-                    this.hold({type: this.press.typeno, col: 0, row: this.config.canvasheight});
-                } else {
-                    this.announce('announcenoneleft', {brick: this.rules.types.get(this.press.typeno).label});
+            // Follow the pointer on the whole window: a drag may end outside the question, and the
+            // element pressed may be redrawn (a brick picked up leaves the canvas), losing a capture.
+            const move = (event) => this.pointerMove(event);
+            const end = (event) => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', end);
+                window.removeEventListener('pointercancel', end);
+                if (event.type === 'pointercancel') {
                     this.press = null;
-                    return;
-                }
-            }
-            if (this.holding) {
-                this.follow(e);
-            }
-        });
-
-        root.addEventListener('pointerup', (e) => {
-            const press = this.press;
-            this.press = null;
-            if (!press?.dragging || !this.holding) {
-                return;
-            }
-            const pending = new Pending('qtype_brickbuild/drop');
-            if (this.cellAt(e)) {
-                if (!this.drop()) {
                     this.cancel(false);
+                } else {
+                    this.pointerUp(event);
                 }
-            } else if (this.holding.from) {
-                // Dragged off the canvas: take it away.
-                const from = this.holding.from;
-                this.holding = null;
-                this.canvas.querySelector('.brickbuild-ghost')?.remove();
-                this.undoStack.push(format(this.rules.settle([...this.bricks, from])));
-                this.bricks = this.rules.settle(this.bricks);
-                this.render();
-                this.announce('announceremoved', {brick: this.type(from).label, count: this.bricks.length});
-            } else {
-                this.cancel(false);
-            }
-            // A drag ends with a click on what it started on; do not treat that as a choice.
-            this.ignoreClick = true;
-            setTimeout(() => {
-                this.ignoreClick = false;
-            }, 0);
-            pending.resolve();
-        });
-
-        root.addEventListener('pointercancel', () => {
-            this.press = null;
-            this.cancel(false);
+            };
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', end);
+            window.addEventListener('pointercancel', end);
+            trayButton?.setPointerCapture?.(e.pointerId);
         });
 
         root.addEventListener('click', (e) => {
