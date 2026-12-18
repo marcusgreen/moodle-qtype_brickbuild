@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_brickbuild/question
+
+    A brickbuild question: the picture of the model to build beside the
+    canvas, and below the canvas the tray of brick types. The tray buttons
+    start disabled; the builder JavaScript turns them on. The model is in one
+    hidden field, unless the question is read only.
+
+    Context variables required for this template:
+    * id - prefix for ids, unique on the page.
+    * questiontext - the formatted question text.
+    * readonly - whether the model can be changed.
+    * pictureurl, imagealt - the uploaded picture and its description, if there is one.
+    * drawnpicture - context for qtype_brickbuild/model drawing the answer, when there is no uploaded picture.
+    * canvas - context for qtype_brickbuild/model drawing the student's model.
+    * tray - typeno, symbol, viewbox, svgwidth, label, unlimited, left, noneleft for each brick type.
+    * fieldname, value - the hidden field holding the model.
+    * config - JSON for the builder JavaScript.
+    * summary - what the model has, in review.
+
+    Example context (json):
+    {
+        "id": "q1-bb",
+        "questiontext": "Build this tower.",
+        "readonly": false,
+        "pictureurl": "",
+        "imagealt": "A tower",
+        "drawnpicture": null,
+        "canvas": null,
+        "tray": [{"typeno": 0, "symbol": "q1-bb-canvas-type0", "viewbox": "-2 -10 84 60", "svgwidth": 42,
+            "label": "red brick, 2 wide, 3 left", "unlimited": false, "left": 3, "noneleft": false}],
+        "fieldname": "q1:1_model",
+        "value": "",
+        "config": "{}",
+        "summary": ""
+    }
+}}
+<div class="brickbuild-question" id="{{id}}" data-config="{{config}}">
+    <div class="qtext">{{{questiontext}}}</div>
+    <div class="brickbuild-layout">
+        <figure class="brickbuild-picture">
+            <figcaption>{{#str}} picturecaption, qtype_brickbuild {{/str}}</figcaption>
+            {{#pictureurl}}<img src="{{pictureurl}}" alt="{{imagealt}}" class="img-fluid">{{/pictureurl}}
+            {{#drawnpicture}}{{> qtype_brickbuild/model }}{{/drawnpicture}}
+        </figure>
+        <figure class="brickbuild-build">
+            <figcaption>{{#str}} canvascaption, qtype_brickbuild {{/str}}</figcaption>
+            {{#canvas}}{{> qtype_brickbuild/model }}{{/canvas}}
+        </figure>
+    </div>
+    {{^readonly}}
+    <div class="brickbuild-tray" role="group" aria-label="{{#str}} trayheading, qtype_brickbuild {{/str}}" data-region="tray">
+        {{#tray}}
+        <button type="button" class="brickbuild-tray-brick btn btn-light" data-type="{{typeno}}" aria-label="{{label}}"
+                title="{{label}}" disabled{{#noneleft}} data-noneleft="1"{{/noneleft}}>
+            <svg viewBox="{{viewbox}}" width="{{svgwidth}}" aria-hidden="true" focusable="false"><use href="#{{symbol}}"/></svg>
+            <span class="brickbuild-tray-count" data-region="count" aria-hidden="true">{{#unlimited}}∞{{/unlimited}}{{^unlimited}}×{{left}}{{/unlimited}}</span>
+        </button>
+        {{/tray}}
+    </div>
+    <input type="hidden" name="{{fieldname}}" value="{{value}}" data-region="model">
+    <noscript><div class="alert alert-warning">{{#str}} needsjavascript, qtype_brickbuild {{/str}}</div></noscript>
+    {{/readonly}}
+    {{#summary}}
+    <p class="brickbuild-summary">{{summary}}</p>
+    {{/summary}}
+</div>

@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_brickbuild/model
+
+    A model of bricks on the canvas, as SVG. Each brick type is a symbol:
+    studs, then the body over them, then details. Each brick is a <use> of its
+    type's symbol, moved to its place. Bricks are listed bottom up, so a brick
+    covers the studs of the one below it. In review, each brick has a mark and
+    missing bricks of the answer are outlined.
+
+    Context variables required for this template:
+    * id - id of the SVG, also the prefix of the symbol ids.
+    * label - what the drawing shows, for screen readers.
+    * viewbox, aspectratio - the size of the drawing.
+    * width, top, height - the canvas: its width, where it starts below the room for studs, its height.
+    * baseplatey, baseplateheight, baseplatestuds - the baseplate under the canvas.
+    * grid - path of the grid lines, or empty.
+    * symbols - id, body, studs, fill, edge, shine, shinecolour, glass, lines for each brick type.
+    * bricks - index, typeno, col, row, x, y, symbol, label, and in review mark (correct, incorrect, cx, cy, r).
+    * missing - x, y, width, height of each missing brick, in review.
+    * hasmarks - whether this is review with marks.
+
+    Example context (json):
+    {
+        "id": "q1-bb-canvas",
+        "label": "Your model: 1 bricks: 1 × red brick, 2 wide",
+        "viewbox": "0 0 240 214",
+        "aspectratio": "240 / 214",
+        "width": 240,
+        "top": 8,
+        "height": 192,
+        "baseplatey": 200,
+        "baseplateheight": 14,
+        "baseplatestuds": "M8,201V194Q8,192 10,192H30Q32,192 32,194V201Z",
+        "grid": "",
+        "symbols": [{"id": "q1-bb-canvas-type0", "body": "M0,0H80V48H0Z", "studs": "M8,1V-6Q8,-8 10,-8H30Q32,-8 32,-6V1Z",
+            "fill": "#d32f2f", "edge": "#4c1111", "shine": "M4,5H76", "shinecolour": "#ef6f6f", "glass": "", "lines": ""}],
+        "bricks": [{"index": 0, "typeno": 0, "col": 0, "row": 0, "x": 0, "y": 152, "symbol": "q1-bb-canvas-type0",
+            "label": "red brick, 2 wide, at column 1, row 1", "mark": {"correct": true, "cx": 40, "cy": 24, "r": 11} }],
+        "missing": [{"x": 82, "y": 154, "width": 76, "height": 44}],
+        "hasmarks": true
+    }
+}}
+<svg class="brickbuild-model" id="{{id}}" viewBox="{{viewbox}}" style="aspect-ratio: {{aspectratio}}" role="img"
+        aria-label="{{label}}" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        {{#symbols}}
+        <symbol id="{{id}}" overflow="visible">
+            {{#studs}}<path class="brickbuild-studs" d="{{studs}}" fill="{{fill}}" stroke="{{edge}}"/>{{/studs}}
+            <path class="brickbuild-body" d="{{body}}" fill="{{fill}}" stroke="{{edge}}"/>
+            {{#glass}}<path class="brickbuild-glass" d="{{glass}}" stroke="{{edge}}"/>{{/glass}}
+            {{#shine}}<path class="brickbuild-shine" d="{{shine}}" stroke="{{shinecolour}}"/>{{/shine}}
+            {{#lines}}<path class="brickbuild-lines" d="{{lines}}" stroke="{{edge}}"/>{{/lines}}
+        </symbol>
+        {{/symbols}}
+    </defs>
+    <rect class="brickbuild-canvas" x="0" y="{{top}}" width="{{width}}" height="{{height}}"/>
+    {{#grid}}<path class="brickbuild-grid" d="{{grid}}"/>{{/grid}}
+    <path class="brickbuild-baseplate-studs" d="{{baseplatestuds}}"/>
+    <rect class="brickbuild-baseplate" x="0" y="{{baseplatey}}" width="{{width}}" height="{{baseplateheight}}"/>
+    <g class="brickbuild-bricks" data-region="bricks">
+        {{#bricks}}
+        <g class="brickbuild-brick{{#mark.correct}} brickbuild-brick-correct{{/mark.correct}}{{#mark.incorrect}} brickbuild-brick-incorrect{{/mark.incorrect}}"
+                data-index="{{index}}" data-type="{{typeno}}" data-col="{{col}}" data-row="{{row}}" transform="translate({{x}} {{y}})">
+            <title>{{label}}</title>
+            <use href="#{{symbol}}"/>
+            {{#mark}}
+            <g class="brickbuild-mark" transform="translate({{cx}} {{cy}})">
+                <circle r="{{r}}"/>
+                {{#correct}}<path d="M-6,0L-2,4.5L6,-4.5"/>{{/correct}}
+                {{#incorrect}}<path d="M-4.5,-4.5L4.5,4.5M4.5,-4.5L-4.5,4.5"/>{{/incorrect}}
+            </g>
+            {{/mark}}
+        </g>
+        {{/bricks}}
+    </g>
+    {{#missing}}
+    <rect class="brickbuild-missing" x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}" rx="3"/>
+    {{/missing}}
+</svg>

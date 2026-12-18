@@ -174,4 +174,10 @@ final class model_test extends \advanced_testcase {
     public function test_subset(): void {
         $this->assertSame('0:0,0;1:0,1', model::parse('0:0,0;0:6,0;1:0,1')->subset([0, 2])->to_string());
     }
+
+    public function test_match_with_offset(): void {
+        $answer = model::parse('0:0,0;1:0,1;0:0,2');
+        $this->assertSame([[0 => 0, 1 => 1], -5, 0], model::parse('0:5,0;1:5,1')->match_with_offset($answer, true, true));
+        $this->assertSame([[], 0, 0], model::parse('0:5,0;1:5,1')->match_with_offset($answer, false, true));
+    }
 }

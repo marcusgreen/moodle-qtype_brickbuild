@@ -8,3 +8,5 @@
 - Response analysis for each brick of the answer.
 - Question form: brick types (shape, width, height, colour, number in the tray), canvas size, gravity, position, grid lines, the answer model (typed in for now), the picture (drawn from the model, or uploaded with `local_imageeditor` at up to 1200 pixels), its description (made from the model if left empty), grading and checking unfinished models. The form checks brick types and the answer model.
 - Moodle XML import and export, and backup and restore, including the brick types and the picture.
+- Drawing: models are drawn by the server as SVG, with studs, a shine and details for each shape, on a canvas with a baseplate and optional grid lines. Edge colours give at least 3:1 contrast. The picture is drawn from the answer unless one was uploaded. The tray shows each brick type and how many are left.
+- Review: a tick or cross on each brick, dashed outlines where answer bricks are missing, and the answer drawn as the right answer.

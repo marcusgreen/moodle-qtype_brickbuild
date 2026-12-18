@@ -242,6 +242,19 @@ class model {
      * @return array [index in this model => index in the answer] for each brick that matches.
      */
     public function match(model $answer, bool $anywhere, bool $gravity): array {
+        return $this->match_with_offset($answer, $anywhere, $gravity)[0];
+    }
+
+    /**
+     * Match this model with an answer, as match(), and say how far this model
+     * was moved to match it.
+     *
+     * @param model $answer
+     * @param bool $anywhere whether the model may be moved to match.
+     * @param bool $gravity whether bricks must be supported.
+     * @return array [matches as from match(), columns moved, rows moved].
+     */
+    public function match_with_offset(model $answer, bool $anywhere, bool $gravity): array {
         $offsets = ['0,0' => [0, 0]];
         if ($anywhere) {
             foreach ($this->bricks as $brick) {
@@ -261,7 +274,7 @@ class model {
             $answerindex["{$brick['type']}:{$brick['col']},{$brick['row']}"] = $i;
         }
 
-        $best = [];
+        $best = [[], 0, 0];
         foreach ($offsets as [$dcol, $drow]) {
             $matches = [];
             foreach ($this->bricks as $i => $brick) {
@@ -270,8 +283,8 @@ class model {
                     $matches[$i] = $answerindex[$key];
                 }
             }
-            if (count($matches) > count($best)) {
-                $best = $matches;
+            if (count($matches) > count($best[0])) {
+                $best = [$matches, $dcol, $drow];
             }
         }
         return $best;

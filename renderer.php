@@ -22,25 +22,332 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_brickbuild\bricks;
+use qtype_brickbuild\model;
+
 /**
  * Generates the output for brickbuild questions.
+ *
+ * Models are drawn on the server as SVG: one symbol for each brick type, and
+ * a <use> of it for each brick. The same drawing is used for the picture when
+ * it is drawn from the answer, for the student's model, and for the answer in
+ * review. The tray beside the canvas has a button for each brick type.
  *
  * @package    qtype_brickbuild
  * @copyright  2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
+    /** Height of the baseplate under the canvas, in SVG units. */
+    const BASEPLATE_HEIGHT = 14;
+
+    /** Radius of the correct / incorrect marks in review. */
+    const MARK_RADIUS = 11;
+
     #[\Override]
     public function formulation_and_controls(question_attempt $qa, question_display_options $options) {
+        /** @var qtype_brickbuild_question $question */
         $question = $qa->get_question();
-        $output = html_writer::div($question->format_questiontext($qa), 'qtext');
-        // The canvas, tray and picture come in phase 4.
-        $output .= html_writer::div(get_string('notready', 'qtype_brickbuild'), 'alert alert-info');
+        $response = $qa->get_last_qt_data();
+        $model = $question->get_model($response);
+        $idprefix = $qa->get_outer_question_div_unique_id() . '-bb';
+        $showcorrectness = $options->readonly && $options->correctness;
+
+        $marks = $showcorrectness ? $question->get_model($response)->match_with_offset(
+            $question->get_answer(),
+            $question->positionmode == qtype_brickbuild_question::POSITION_ANYWHERE,
+            (bool) $question->gravity
+        ) : null;
+        $canvaslabel = $model->count()
+            ? get_string('canvaslabel', 'qtype_brickbuild', $question->summarise_response($response))
+            : get_string('canvasempty', 'qtype_brickbuild');
+        $canvas = $this->get_model_context(
+            $question,
+            $model,
+            $idprefix . '-canvas',
+            $canvaslabel,
+            (bool) $question->showgrid,
+            $marks
+        );
+
+        $picture = $this->get_picture($qa);
+        $drawnpicture = null;
+        if (!$picture) {
+            $drawnpicture = $this->get_model_context(
+                $question,
+                $question->get_answer(),
+                $idprefix . '-picture',
+                $question->imagealt,
+                false
+            );
+        }
+
+        $context = [
+            'id' => $idprefix,
+            'questiontext' => $question->format_questiontext($qa),
+            'readonly' => $options->readonly,
+            'pictureurl' => $picture ? $picture->out(false) : '',
+            'imagealt' => $question->imagealt,
+            'drawnpicture' => $drawnpicture,
+            'canvas' => $canvas,
+            'tray' => $options->readonly ? [] : $this->get_tray($question, $model, $idprefix . '-canvas'),
+            'fieldname' => $qa->get_qt_field_name(qtype_brickbuild_question::FIELD),
+            'value' => $model->to_string(),
+            'config' => json_encode($this->get_config($question, $idprefix . '-canvas')),
+            'summary' => $showcorrectness ? ($question->summarise_response($response) ?? '') : '',
+        ];
+        $output = $this->render_from_template('qtype_brickbuild/question', $context);
+
+        if ($qa->get_state() == question_state::$invalid) {
+            $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
+        }
         return $output;
+    }
+
+    /**
+     * The template context for drawing a model.
+     *
+     * @param qtype_brickbuild_question $question
+     * @param model $model
+     * @param string $id the id of the SVG, also the prefix of its symbol ids.
+     * @param string $label what the drawing shows, for screen readers.
+     * @param bool $showgrid whether to draw grid lines.
+     * @param array|null $marks [matches, columns moved, rows moved] from model::match_with_offset()
+     *      to mark each brick correct or not and outline missing bricks, or null for no marks.
+     * @return array for the qtype_brickbuild/model template.
+     */
+    public function get_model_context(
+        qtype_brickbuild_question $question,
+        model $model,
+        string $id,
+        string $label,
+        bool $showgrid,
+        ?array $marks = null
+    ): array {
+        $cw = bricks::CELL_WIDTH;
+        $ch = bricks::CELL_HEIGHT;
+        $width = $question->canvaswidth * $cw;
+        $height = $question->canvasheight * $ch;
+        $top = bricks::STUD_HEIGHT;
+        $n = [bricks::class, 'format_number'];
+
+        $symbols = [];
+        foreach ($question->bricks as $typeno => $type) {
+            $symbols[] = bricks::get_symbol($type, "{$id}-type{$typeno}");
+        }
+
+        $bricks = [];
+        foreach ($model->get_bricks() as $i => $brick) {
+            $type = $question->bricks[$brick['type']];
+            $x = $brick['col'] * $cw;
+            $y = $top + ($question->canvasheight - $brick['row'] - $type->height) * $ch;
+            $item = [
+                'index' => $i,
+                'typeno' => $brick['type'],
+                'col' => $brick['col'],
+                'row' => $brick['row'],
+                'x' => $n($x),
+                'y' => $n($y),
+                'symbol' => "{$id}-type{$brick['type']}",
+                'label' => get_string('brickat', 'qtype_brickbuild', (object) [
+                    'brick' => bricks::get_label($type),
+                    'col' => $brick['col'] + 1,
+                    'row' => $brick['row'] + 1,
+                ]),
+            ];
+            if ($marks !== null) {
+                $correct = isset($marks[0][$i]);
+                $item['mark'] = [
+                    'correct' => $correct,
+                    'incorrect' => !$correct,
+                    'cx' => $n($type->width * $cw / 2),
+                    'cy' => $n($type->height * $ch / 2),
+                    'r' => self::MARK_RADIUS,
+                ];
+            }
+            $bricks[] = $item;
+        }
+
+        $missing = [];
+        if ($marks !== null) {
+            [$matches, $dcol, $drow] = $marks;
+            $found = array_flip($matches);
+            foreach ($question->get_answer()->get_bricks() as $i => $brick) {
+                $type = $question->bricks[$brick['type']];
+                $col = $brick['col'] - $dcol;
+                $row = $brick['row'] - $drow;
+                if (
+                    isset($found[$i]) || $col < 0 || $row < 0 || $col + $type->width > $question->canvaswidth
+                        || $row + $type->height > $question->canvasheight
+                ) {
+                    continue;
+                }
+                $missing[] = [
+                    'x' => $n($col * $cw + 2),
+                    'y' => $n($top + ($question->canvasheight - $row - $type->height) * $ch + 2),
+                    'width' => $n($type->width * $cw - 4),
+                    'height' => $n($type->height * $ch - 4),
+                ];
+            }
+        }
+
+        $grid = '';
+        if ($showgrid) {
+            for ($c = 1; $c < $question->canvaswidth; $c++) {
+                $grid .= 'M' . ($c * $cw) . ",{$top}V" . ($top + $height);
+            }
+            for ($r = 1; $r < $question->canvasheight; $r++) {
+                $grid .= "M0," . ($top + $r * $ch) . "H{$width}";
+            }
+        }
+
+        $baseplatestuds = '';
+        for ($c = 0; $c < $question->canvaswidth; $c++) {
+            $baseplatestuds .= bricks::stud_path($c * $cw, $top + $height);
+        }
+
+        $totalheight = $top + $height + self::BASEPLATE_HEIGHT;
+        return [
+            'id' => $id,
+            'label' => $label,
+            'viewbox' => "0 0 {$width} {$totalheight}",
+            'aspectratio' => "{$width} / {$totalheight}",
+            'width' => $width,
+            'top' => $top,
+            'height' => $height,
+            'baseplatey' => $top + $height,
+            'baseplateheight' => self::BASEPLATE_HEIGHT,
+            'baseplatestuds' => $baseplatestuds,
+            'grid' => $grid,
+            'symbols' => $symbols,
+            'bricks' => $bricks,
+            'missing' => $missing,
+            'hasmarks' => $marks !== null,
+        ];
+    }
+
+    /**
+     * The tray: a button for each brick type, with how many are left.
+     *
+     * @param qtype_brickbuild_question $question
+     * @param model $model the student's model, which uses up bricks.
+     * @param string $symbolprefix the id of the SVG holding the brick symbols.
+     * @return array[] for the qtype_brickbuild/question template.
+     */
+    protected function get_tray(qtype_brickbuild_question $question, model $model, string $symbolprefix): array {
+        $used = $model->count_by_type();
+        $n = [bricks::class, 'format_number'];
+        $tray = [];
+        foreach ($question->bricks as $typeno => $type) {
+            $label = bricks::get_label($type);
+            $item = [
+                'typeno' => $typeno,
+                'symbol' => "{$symbolprefix}-type{$typeno}",
+                'viewbox' => '-2 ' . $n(-bricks::STUD_HEIGHT - 2) . ' ' . $n($type->width * bricks::CELL_WIDTH + 4) . ' '
+                    . $n($type->height * bricks::CELL_HEIGHT + bricks::STUD_HEIGHT + 4),
+                'svgwidth' => $n(($type->width * bricks::CELL_WIDTH + 4) / 2),
+                'unlimited' => $type->quantity == 0,
+            ];
+            if ($type->quantity == 0) {
+                $item['label'] = get_string('traybrickunlimited', 'qtype_brickbuild', $label);
+            } else {
+                $item['left'] = max(0, $type->quantity - ($used[$typeno] ?? 0));
+                $item['label'] = get_string('traybrick', 'qtype_brickbuild', (object) ['brick' => $label, 'left' => $item['left']]);
+                $item['noneleft'] = $item['left'] === 0;
+            }
+            $tray[] = $item;
+        }
+        return $tray;
+    }
+
+    /**
+     * What the builder JavaScript needs to know about the question.
+     *
+     * @param qtype_brickbuild_question $question
+     * @param string $symbolprefix the id of the SVG holding the brick symbols.
+     * @return array
+     */
+    protected function get_config(qtype_brickbuild_question $question, string $symbolprefix): array {
+        $types = [];
+        foreach ($question->bricks as $typeno => $type) {
+            $types[] = [
+                'typeno' => $typeno,
+                'width' => $type->width,
+                'height' => $type->height,
+                'quantity' => $type->quantity,
+                'label' => bricks::get_label($type),
+                'studs' => bricks::get_stud_columns($type),
+                'feet' => bricks::get_feet_columns($type),
+                'symbol' => "{$symbolprefix}-type{$typeno}",
+            ];
+        }
+        return [
+            'canvaswidth' => (int) $question->canvaswidth,
+            'canvasheight' => (int) $question->canvasheight,
+            'gravity' => (bool) $question->gravity,
+            'cellwidth' => bricks::CELL_WIDTH,
+            'cellheight' => bricks::CELL_HEIGHT,
+            'top' => bricks::STUD_HEIGHT,
+            'types' => $types,
+        ];
+    }
+
+    /**
+     * The URL of the uploaded picture, if the question uses one.
+     *
+     * @param question_attempt $qa
+     * @return moodle_url|null
+     */
+    protected function get_picture(question_attempt $qa): ?moodle_url {
+        $question = $qa->get_question();
+        if ($question->imagesource != qtype_brickbuild_question::IMAGE_UPLOADED) {
+            return null;
+        }
+        $files = get_file_storage()->get_area_files(
+            $question->contextid,
+            'qtype_brickbuild',
+            qtype_brickbuild::FILEAREA_IMAGE,
+            $question->id,
+            'id',
+            false
+        );
+        $file = reset($files);
+        if (!$file) {
+            return null;
+        }
+        return moodle_url::make_pluginfile_url(
+            $question->contextid,
+            'qtype_brickbuild',
+            qtype_brickbuild::FILEAREA_IMAGE,
+            $qa->get_usage_id() . '/' . $qa->get_slot() . '/' . $question->id,
+            $file->get_filepath(),
+            $file->get_filename()
+        );
+    }
+
+    #[\Override]
+    protected function num_parts_correct(question_attempt $qa) {
+        [$right] = $qa->get_question()->get_num_parts_right($qa->get_last_qt_data());
+        return get_string('numpartscorrect', 'qtype_brickbuild', $right);
     }
 
     #[\Override]
     public function specific_feedback(question_attempt $qa) {
         return $this->combined_feedback($qa);
+    }
+
+    #[\Override]
+    public function correct_response(question_attempt $qa) {
+        /** @var qtype_brickbuild_question $question */
+        $question = $qa->get_question();
+        $context = $this->get_model_context(
+            $question,
+            $question->get_answer(),
+            $qa->get_outer_question_div_unique_id() . '-bb-answer',
+            $question->imagealt,
+            false
+        );
+        return html_writer::div(get_string('correctanswer', 'qtype_brickbuild'), 'brickbuild-correct-label')
+            . html_writer::div($this->render_from_template('qtype_brickbuild/model', $context), 'brickbuild-correct-model');
     }
 }

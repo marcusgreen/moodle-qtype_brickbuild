@@ -109,4 +109,40 @@ final class bricks_test extends \basic_testcase {
         $this->assertSame('blue window, 2 wide and 3 high', bricks::get_label(self::type('window', 2, 3, 'blue')));
         $this->assertSame('green slope down to the left, 2 wide', bricks::get_label(self::type('slopeleft', 2, 1, 'green')));
     }
+
+    public function test_body_paths(): void {
+        $this->assertSame('M0,0H80V48H0Z', bricks::get_body_path(self::type('brick', 2)));
+        $this->assertSame('M0,0H40V144H0Z', bricks::get_body_path(self::type('brick', 1, 3)));
+        foreach (array_keys(bricks::SIZES) as $shape) {
+            [$minwidth, , $minheight] = bricks::SIZES[$shape];
+            $path = bricks::get_body_path(self::type($shape, $minwidth, $minheight));
+            $this->assertMatchesRegularExpression('~^M[-0-9.,A-Z ]+Z$~', $path, $shape);
+        }
+        // The arch has an opening, the round top a dome, both drawn as arcs.
+        $this->assertStringContainsString('A', bricks::get_body_path(self::type('arch', 3)));
+        $this->assertStringContainsString('A', bricks::get_body_path(self::type('round', 2)));
+    }
+
+    public function test_studs_path_has_a_stud_for_each_stud_column(): void {
+        $this->assertSame(4, substr_count(bricks::get_studs_path(self::type('brick', 4)), 'M'));
+        $this->assertSame(1, substr_count(bricks::get_studs_path(self::type('slopeleft', 3)), 'M'));
+        $this->assertSame('', bricks::get_studs_path(self::type('round', 2)));
+        // The stud of a slope down to the left is over its right column.
+        $this->assertStringStartsWith('M88,', bricks::get_studs_path(self::type('slopeleft', 3)));
+    }
+
+    public function test_detail_paths(): void {
+        $this->assertNotSame('', bricks::get_detail_paths(self::type('window', 2, 2))['glass']);
+        $this->assertNotSame('', bricks::get_detail_paths(self::type('plate', 2))['lines']);
+        $this->assertSame('', bricks::get_detail_paths(self::type('brick', 2))['glass']);
+        $this->assertSame('', bricks::get_detail_paths(self::type('round', 2))['shine']);
+    }
+
+    public function test_get_symbol(): void {
+        $symbol = bricks::get_symbol(self::type('brick', 2, 1, 'blue'), 'q1-type0');
+        $this->assertSame('q1-type0', $symbol['id']);
+        $this->assertSame(bricks::COLOURS['blue'][0], $symbol['fill']);
+        $this->assertSame(bricks::COLOURS['blue'][1], $symbol['edge']);
+        $this->assertSame('M0,0H80V48H0Z', $symbol['body']);
+    }
 }

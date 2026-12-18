@@ -1,0 +1,133 @@
+.que.brickbuild .brickbuild-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.que.brickbuild .brickbuild-picture {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+    margin: 0;
+}
+
+.que.brickbuild .brickbuild-build {
+    flex: 3 1 20rem;
+    margin: 0;
+}
+
+.que.brickbuild figcaption {
+    font-weight: bold;
+    margin-bottom: 0.25rem;
+}
+
+.que.brickbuild .brickbuild-model {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* The canvas is a play board: the same colours in light and dark themes, so bricks keep their contrast. */
+.que.brickbuild .brickbuild-canvas {
+    fill: #e8eef3;
+}
+
+.que.brickbuild .brickbuild-grid {
+    fill: none;
+    stroke: #b7c4cf;
+    stroke-width: 1;
+}
+
+.que.brickbuild .brickbuild-baseplate,
+.que.brickbuild .brickbuild-baseplate-studs {
+    fill: #5d7a5f;
+    stroke: #2f4330;
+    stroke-width: 1.5;
+}
+
+.que.brickbuild .brickbuild-body,
+.que.brickbuild .brickbuild-studs {
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.que.brickbuild .brickbuild-shine {
+    fill: none;
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0.8;
+}
+
+.que.brickbuild .brickbuild-lines {
+    fill: none;
+    stroke-width: 2;
+}
+
+.que.brickbuild .brickbuild-glass {
+    fill: #cfe8f7;
+    stroke-width: 2;
+}
+
+.que.brickbuild .brickbuild-mark circle {
+    stroke: #fff;
+    stroke-width: 2;
+}
+
+.que.brickbuild .brickbuild-brick-correct .brickbuild-mark circle {
+    fill: var(--bs-success, #357a32);
+}
+
+.que.brickbuild .brickbuild-brick-incorrect .brickbuild-mark circle {
+    fill: var(--bs-danger, #ca3120);
+}
+
+.que.brickbuild .brickbuild-mark path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.que.brickbuild .brickbuild-missing {
+    fill: none;
+    stroke: #1d2125;
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+}
+
+.que.brickbuild .brickbuild-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.que.brickbuild .brickbuild-tray-brick {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.25rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.25rem 0.5rem;
+}
+
+.que.brickbuild .brickbuild-tray-brick svg {
+    height: auto;
+    max-height: 4rem;
+}
+
+.que.brickbuild .brickbuild-tray-count {
+    font-weight: bold;
+}
+
+.que.brickbuild .brickbuild-correct-model {
+    max-width: 30rem;
+}
+
+@media (forced-colors: active) {
+    .que.brickbuild .brickbuild-missing,
+    .que.brickbuild .brickbuild-mark circle {
+        stroke: CanvasText;
+    }
+}

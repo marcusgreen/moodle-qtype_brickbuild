@@ -266,9 +266,12 @@ shape stands on all its columns except an arch, which stands on its two ends.
 ### `classes/bricks.php`
 
 Shapes with their allowed sizes, stud and feet columns, labels ("red brick, 2 wide"),
-validation of a brick type, and the colour table (fill, darker edge, lighter
-highlight). Phase 4 adds the SVG path for each shape; check all fills for contrast
-against the canvas background in both themes then.
+validation of a brick type, the SVG paths of each shape, and the colour table (fill,
+edge, highlight). The canvas is the same light colour (#e8eef3) in light and dark
+themes. Every edge has at least 3:1 contrast with its fill, so two bricks of one
+colour side by side can be told apart, and the edge or the fill has at least 3:1
+with the canvas. A plate fills its row, with a seam across it: drawn thinner, it
+would leave a gap under the brick on top.
 
 ### `classes/external/get_preview.php`
 
@@ -368,7 +371,7 @@ bundled builder JS in `mobile/`.
    picture, `answermodel` typed in as text for now, save/load, XML, backup. The typeno
    of a brick type is its row number in the form, so emptying a row (shape *None*)
    does not renumber the others.
-4. **Rendering** – SVG paths in `bricks.php`, SVG symbols, model template, picture drawn from model, tray, review
+4. **Rendering** *(done)* – SVG paths in `bricks.php`, SVG symbols, model template, picture drawn from model, tray, review
    marks.
 5. **Builder JS** – drag, gravity, keyboard, hidden input, undo/clear, live region;
    then author mode in the edit form via `get_preview`. Behat.
