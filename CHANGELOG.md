@@ -19,3 +19,4 @@
 - Shapes from other plugins: shapes are classes, and other plugins add theirs with the hook `\qtype_brickbuild\hook\collect_shapes`. Shapes need not fill their bounding box; studs and feet can be at different heights. A shape that is not installed stands in as a plain brick. Example plugin in `examples/local_brickshapes_example`.
 - The description of the picture is filtered like other question text, so it can be given in several languages with a multi-language filter.
 - German language pack (`lang/de`): teachers are addressed with "Sie", students with "du".
+- User and developer documentation in `docs/`, with screenshots.

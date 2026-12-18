@@ -4,7 +4,12 @@
 
 A Moodle question type where students look at a picture of a model made of building bricks, and build the same model by dragging bricks from a tray onto a baseplate. The bricks in the tray (shape, size, colour and how many) are set up in each question.
 
-> **Status:** in development (phase 5 of [PLAN.md](PLAN.md) is done). Students build models by dragging bricks or with the keyboard, and teachers build the answer the same way. Still to come: hints that lock bricks, settings, example questions and the Moodle app.
+> **Status:** alpha. Students build models by dragging bricks, by clicking or with the keyboard, and teachers build the answer the same way. Extra help suits children who cannot read yet. Other plugins can add brick shapes.
+
+## Documentation
+
+- [User guide](docs/userdocs.md): what it does, creating questions, building, marking, Extra help and hints, with screenshots.
+- [Developer guide](docs/devdocs.md): files, data, the model format and rules, shapes and the hook, drawing, JavaScript, testing.
 
 ## Requirements
 
