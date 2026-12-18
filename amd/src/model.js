@@ -72,20 +72,14 @@ export class Rules {
     }
 
     /**
-     * The cells a brick fills, as "col,row" strings.
+     * The cells a brick fills, from its shape, as "col,row" strings.
      *
      * @param {Object} brick
      * @returns {string[]}
      */
     cells(brick) {
         const type = this.types.get(brick.type);
-        const cells = [];
-        for (let c = 0; c < type.width; c++) {
-            for (let r = 0; r < type.height; r++) {
-                cells.push(`${brick.col + c},${brick.row + r}`);
-            }
-        }
-        return cells;
+        return type.cells.map(([c, r]) => `${brick.col + c},${brick.row + r}`);
     }
 
     /**
@@ -106,24 +100,22 @@ export class Rules {
     }
 
     /**
-     * Whether a brick stands on the baseplate, or has a foot on a stud of a brick below.
+     * Whether a brick stands on the baseplate, or has a foot on a stud of another brick.
+     * Studs and feet are [column, row] from each brick's bottom left, from its shape.
      *
      * @param {Object} brick
      * @param {Array} others the other bricks.
      * @returns {boolean}
      */
     supported(brick, others) {
-        if (brick.row === 0) {
-            return true;
-        }
         const studs = new Set();
         others.forEach((other) => {
             const type = this.types.get(other.type);
-            if (type && other.row + type.height === brick.row) {
-                type.studs.forEach((c) => studs.add(other.col + c));
-            }
+            (type?.studs ?? []).forEach(([c, r]) => studs.add(`${other.col + c},${other.row + r}`));
         });
-        return this.types.get(brick.type).feet.some((c) => studs.has(brick.col + c));
+        return this.types.get(brick.type).feet.some(
+            ([c, r]) => brick.row + r === 0 || studs.has(`${brick.col + c},${brick.row + r}`)
+        );
     }
 
     /**
@@ -160,24 +152,39 @@ export class Rules {
     }
 
     /**
-     * With gravity, let every brick fall until it rests on something, bottom up,
-     * as after a brick under others is moved or removed.
+     * With gravity, let every brick fall until it rests on something, as after a
+     * brick under others is moved or removed.
      *
      * @param {Array} bricks
+     * @param {Function} isFixed bricks for which it returns true stay where they are (locked by a hint).
      * @returns {Array} the bricks where they end up.
      */
-    settle(bricks) {
+    settle(bricks, isFixed = () => false) {
         if (!this.gravity) {
             return [...bricks];
         }
-        const settled = [];
-        [...bricks].sort(compare).forEach((brick) => {
-            let row = brick.row;
-            while (row > 0 && !this.supported({...brick, row}, settled) && this.fits({...brick, row: row - 1}, settled)) {
-                row--;
+        // Let bricks fall, bottom up, again and again until none can: shapes whose feet are
+        // higher than their lowest cells can rest on bricks that come later in the list.
+        const settled = [...bricks].sort(compare);
+        let moved = true;
+        while (moved) {
+            moved = false;
+            for (let i = 0; i < settled.length; i++) {
+                const brick = settled[i];
+                if (isFixed(brick)) {
+                    continue;
+                }
+                const others = [...settled.slice(0, i), ...settled.slice(i + 1)];
+                let row = brick.row;
+                while (row > 0 && !this.supported({...brick, row}, others) && this.fits({...brick, row: row - 1}, others)) {
+                    row--;
+                }
+                if (row !== brick.row) {
+                    settled[i] = {...brick, row};
+                    moved = true;
+                }
             }
-            settled.push({...brick, row});
-        });
+        }
         return settled.sort(compare);
     }
 

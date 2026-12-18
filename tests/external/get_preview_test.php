@@ -94,7 +94,8 @@ final class get_preview_test extends \core_external\tests\externallib_testcase {
         $config = json_decode($result['config'], true);
         $this->assertSame(12, $config['canvaswidth']);
         $this->assertSame('brickbuild-preview-type1', $config['types'][1]['symbol']);
-        $this->assertSame([1], $config['types'][2]['studs']);
+        $this->assertSame([[1, 1]], $config['types'][2]['studs']);
+        $this->assertSame([[0, 0], [1, 0]], $config['types'][2]['cells']);
         // Teachers build with the ordinary builder, even when students get extra help.
         $this->assertFalse($config['extrahelp']);
     }
@@ -143,11 +144,11 @@ final class get_preview_test extends \core_external\tests\externallib_testcase {
     public function test_bad_shape_and_colour_are_not_drawn(): void {
         $context = $this->set_up_user();
         $bricks = [
-            ['typeno' => 0, 'shape' => 'star', 'width' => 2, 'height' => 1, 'colour' => 'red', 'quantity' => 0],
+            ['typeno' => 0, 'shape' => 'local_gone:star', 'width' => 2, 'height' => 1, 'colour' => 'red', 'quantity' => 0],
             ['typeno' => 1, 'shape' => 'brick', 'width' => 2, 'height' => 1, 'colour' => 'gold', 'quantity' => 0],
         ];
         $result = $this->call($context->id, $bricks, '');
-        $this->assertSame(get_string('errorshape', 'qtype_brickbuild'), $result['bricks'][0]['error']);
+        $this->assertSame(get_string('errorshapemissing', 'qtype_brickbuild'), $result['bricks'][0]['error']);
         $this->assertSame(get_string('errorcolour', 'qtype_brickbuild'), $result['bricks'][1]['error']);
         $this->assertSame('', $result['bricks'][0]['html'] . $result['bricks'][1]['html']);
     }

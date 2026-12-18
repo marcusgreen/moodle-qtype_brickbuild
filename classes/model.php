@@ -150,12 +150,10 @@ class model {
      * @return array [the model of the bricks kept, [[brick, reason], ...] for those left out].
      */
     public function clean(array $types, int $width, int $height, bool $gravity): array {
-        $kept = [];
+        $placed = [];
         $rejected = [];
-        // Cell "col,row" => index in $kept of the brick filling it.
-        $cells = [];
-        // Cell "col,row" => true, for the stud cells on the tops of kept bricks.
-        $studs = [];
+        // Cell "col,row" => true, for the cells filled by placed bricks.
+        $filled = [];
         $used = [];
 
         foreach ($this->bricks as $brick) {
@@ -165,30 +163,66 @@ class model {
                 $reason = self::REJECT_TYPE;
             } else if ($brick['col'] + $type->width > $width || $brick['row'] + $type->height > $height) {
                 $reason = self::REJECT_BOUNDS;
-            } else if ($this->overlaps($brick, $type, $cells)) {
+            } else if ($this->overlaps($brick, $type, $filled)) {
                 $reason = self::REJECT_OVERLAP;
             } else if ($type->quantity > 0 && ($used[$brick['type']] ?? 0) >= $type->quantity) {
                 $reason = self::REJECT_QUANTITY;
-            } else if ($gravity && !$this->is_supported($brick, $type, $studs)) {
-                $reason = self::REJECT_SUPPORT;
             }
             if ($reason) {
                 $rejected[] = [$brick, $reason];
                 continue;
             }
-
-            for ($c = 0; $c < $type->width; $c++) {
-                for ($r = 0; $r < $type->height; $r++) {
-                    $cells[($brick['col'] + $c) . ',' . ($brick['row'] + $r)] = true;
-                }
-            }
-            foreach (bricks::get_stud_columns($type) as $c) {
-                $studs[($brick['col'] + $c) . ',' . ($brick['row'] + $type->height)] = true;
+            foreach (bricks::get_cells($type) as [$c, $r]) {
+                $filled[($brick['col'] + $c) . ',' . ($brick['row'] + $r)] = true;
             }
             $used[$brick['type']] = ($used[$brick['type']] ?? 0) + 1;
-            $kept[] = $brick;
+            $placed[] = $brick;
         }
-        return [new self($kept), $rejected];
+
+        if ($gravity) {
+            [$placed, $unsupported] = $this->supported_only($placed, $types);
+            foreach ($unsupported as $brick) {
+                $rejected[] = [$brick, self::REJECT_SUPPORT];
+            }
+        }
+        return [new self($placed), $rejected];
+    }
+
+    /**
+     * Keep the bricks that rest on something: on the baseplate, or with a foot on
+     * a stud of a brick that rests on something, and so on up. Worked out until
+     * nothing changes, so it does not matter which order the bricks are in, even
+     * for shapes whose feet are higher than their lowest cells.
+     *
+     * @param array[] $bricks
+     * @param \stdClass[] $types
+     * @return array [bricks that rest on something, bricks that do not].
+     */
+    protected function supported_only(array $bricks, array $types): array {
+        $supported = [];
+        // Cell "col,row" => true, for the cells just above the studs of supported bricks.
+        $studs = [];
+        do {
+            $changed = false;
+            foreach ($bricks as $i => $brick) {
+                if (isset($supported[$i])) {
+                    continue;
+                }
+                $type = $types[$brick['type']];
+                foreach (bricks::get_feet($type) as [$c, $r]) {
+                    $row = $brick['row'] + $r;
+                    if ($row === 0 || isset($studs[($brick['col'] + $c) . ',' . $row])) {
+                        $supported[$i] = true;
+                        foreach (bricks::get_studs($type) as [$sc, $sr]) {
+                            $studs[($brick['col'] + $sc) . ',' . ($brick['row'] + $sr)] = true;
+                        }
+                        $changed = true;
+                        break;
+                    }
+                }
+            }
+        } while ($changed);
+        return [array_values(array_intersect_key($bricks, $supported)), array_values(array_diff_key($bricks, $supported))];
     }
 
     /**
@@ -196,34 +230,12 @@ class model {
      *
      * @param array $brick
      * @param \stdClass $type
-     * @param array $cells filled cells, "col,row" => true.
+     * @param array $filled filled cells, "col,row" => true.
      * @return bool
      */
-    protected function overlaps(array $brick, \stdClass $type, array $cells): bool {
-        for ($c = 0; $c < $type->width; $c++) {
-            for ($r = 0; $r < $type->height; $r++) {
-                if (isset($cells[($brick['col'] + $c) . ',' . ($brick['row'] + $r)])) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether a brick stands on the baseplate, or has a foot on a stud.
-     *
-     * @param array $brick
-     * @param \stdClass $type
-     * @param array $studs stud cells, "col,row" => true, where row is the row just above the brick with the studs.
-     * @return bool
-     */
-    protected function is_supported(array $brick, \stdClass $type, array $studs): bool {
-        if ($brick['row'] === 0) {
-            return true;
-        }
-        foreach (bricks::get_feet_columns($type) as $c) {
-            if (isset($studs[($brick['col'] + $c) . ',' . $brick['row']])) {
+    protected function overlaps(array $brick, \stdClass $type, array $filled): bool {
+        foreach (bricks::get_cells($type) as [$c, $r]) {
+            if (isset($filled[($brick['col'] + $c) . ',' . ($brick['row'] + $r)])) {
                 return true;
             }
         }

@@ -181,7 +181,10 @@ class qtype_brickbuild_edit_form extends question_edit_form {
                 'select',
                 'shape',
                 get_string('shape', 'qtype_brickbuild'),
-                ['' => get_string('noshape', 'qtype_brickbuild')] + bricks::get_shape_options()
+                // Shapes of this question that are not installed are kept, so saving does not change them unseen.
+                ['' => get_string('noshape', 'qtype_brickbuild')] + bricks::get_shape_options(
+                    array_column((array) ($this->question->options->bricks ?? []), 'shape')
+                )
             ),
             $mform->createElement(
                 'select',

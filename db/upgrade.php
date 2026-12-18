@@ -62,5 +62,13 @@ function xmldb_qtype_brickbuild_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121803, 'qtype', 'brickbuild');
     }
 
+    if ($oldversion < 2026121804) {
+        // Shapes from other plugins have keys "component:name", longer than the built-in ones.
+        $table = new xmldb_table('qtype_brickbuild_bricks');
+        $field = new xmldb_field('shape', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'typeno');
+        $dbman->change_field_precision($table, $field);
+        upgrade_plugin_savepoint(true, 2026121804, 'qtype', 'brickbuild');
+    }
+
     return true;
 }

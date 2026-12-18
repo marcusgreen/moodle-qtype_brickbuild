@@ -57,7 +57,8 @@ class get_preview extends external_api {
             'contextid' => new external_value(PARAM_INT, 'Context of the question being edited'),
             'bricks' => new external_multiple_structure(new external_single_structure([
                 'typeno' => new external_value(PARAM_INT, 'Row of the brick type in the form'),
-                'shape' => new external_value(PARAM_ALPHA, 'Shape'),
+                // Shapes from other plugins are "component:name"; the key is checked against the installed shapes.
+                'shape' => new external_value(PARAM_RAW_TRIMMED, 'Shape key'),
                 'width' => new external_value(PARAM_INT, 'Width in studs'),
                 'height' => new external_value(PARAM_INT, 'Height in rows'),
                 'colour' => new external_value(PARAM_ALPHA, 'Colour'),

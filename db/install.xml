@@ -38,7 +38,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id"/>
         <FIELD NAME="typeno" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Number of the type within the question, used in responses and the answer model."/>
-        <FIELD NAME="shape" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="brick, slopeleft, sloperight, arch, round, plate or window."/>
+        <FIELD NAME="shape" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Key of the shape: brick, plate, slopeleft, sloperight, arch, round or window, or component:name for a shape from another plugin."/>
         <FIELD NAME="width" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="2" SEQUENCE="false" COMMENT="Width in studs."/>
         <FIELD NAME="height" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Height in rows."/>
         <FIELD NAME="colour" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Key of a named colour."/>

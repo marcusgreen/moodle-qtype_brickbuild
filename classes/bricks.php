@@ -20,17 +20,16 @@ namespace qtype_brickbuild;
  * The shapes and colours bricks can have, and what each shape allows.
  *
  * A brick type is a record with shape, width (studs), height (rows), colour
- * and quantity (0 for unlimited), as stored in qtype_brickbuild_bricks. A brick
- * fills the whole rectangle of cells it covers. Its stud columns are where a
- * brick above can rest on it, and its feet columns are where it can rest on a
- * brick below (or the baseplate).
+ * and quantity (0 for unlimited), as stored in qtype_brickbuild_bricks. What a
+ * shape is like (its sizes, the cells it fills, its studs and feet, its drawing)
+ * comes from its class in \qtype_brickbuild\shape; see \qtype_brickbuild\shapes.
  *
  * @package    qtype_brickbuild
  * @copyright  2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class bricks {
-    /** Shape: a plain brick with studs on top. */
+    /** Shape that comes with brickbuild: a plain brick with studs on top. */
     const SHAPE_BRICK = 'brick';
     /** Shape: a plain brick drawn thinner, one row high. */
     const SHAPE_PLATE = 'plate';
@@ -63,17 +62,6 @@ class bricks {
     /** Height of the low end of a slope, as a fraction of a row. */
     const SLOPE_LOW = 0.3;
 
-    /** @var array shape => [min width, max width, min height, max height]. */
-    const SIZES = [
-        self::SHAPE_BRICK => [1, self::MAX_WIDTH, 1, self::MAX_HEIGHT],
-        self::SHAPE_PLATE => [1, self::MAX_WIDTH, 1, 1],
-        self::SHAPE_SLOPE_LEFT => [2, self::MAX_WIDTH, 1, self::MAX_HEIGHT],
-        self::SHAPE_SLOPE_RIGHT => [2, self::MAX_WIDTH, 1, self::MAX_HEIGHT],
-        self::SHAPE_ARCH => [3, self::MAX_WIDTH, 1, self::MAX_HEIGHT],
-        self::SHAPE_ROUND => [1, self::MAX_WIDTH, 1, self::MAX_HEIGHT],
-        self::SHAPE_WINDOW => [2, self::MAX_WIDTH, 2, self::MAX_HEIGHT],
-    ];
-
     /**
      * @var array colour => [fill, edge, highlight]. Named colours only, so they
      * can be announced and told apart. Each edge has a contrast of at least 3:1
@@ -96,12 +84,19 @@ class bricks {
     /**
      * The shapes, for a select.
      *
+     * @param string[] $keep keys of shapes to offer even if they are not installed, such as
+     *      the shapes of a question being edited, so they are not changed without the teacher seeing.
      * @return array shape => name.
      */
-    public static function get_shape_options(): array {
+    public static function get_shape_options(array $keep = []): array {
         $options = [];
-        foreach (array_keys(self::SIZES) as $shape) {
-            $options[$shape] = get_string('shape' . $shape, 'qtype_brickbuild');
+        foreach (shapes::get_all() as $key => $shape) {
+            $options[$key] = $shape->get_name();
+        }
+        foreach ($keep as $key) {
+            if ($key !== '' && !isset($options[$key])) {
+                $options[$key] = shapes::get_or_missing($key)->get_name();
+            }
         }
         return $options;
     }
@@ -126,13 +121,18 @@ class bricks {
      * @return string|null the name of the error string, or null if the type is fine.
      */
     public static function get_type_error(\stdClass $type): ?string {
-        if (!isset(self::SIZES[$type->shape ?? ''])) {
+        $key = (string) ($type->shape ?? '');
+        if ($key === '') {
             return 'errorshape';
+        }
+        $shape = shapes::get($key);
+        if (!$shape) {
+            return 'errorshapemissing';
         }
         if (!isset(self::COLOURS[$type->colour ?? ''])) {
             return 'errorcolour';
         }
-        [$minwidth, $maxwidth, $minheight, $maxheight] = self::SIZES[$type->shape];
+        [$minwidth, $maxwidth, $minheight, $maxheight] = $shape->get_sizes();
         $width = (int) ($type->width ?? 0);
         $height = (int) ($type->height ?? 0);
         if ($width < $minwidth || $width > $maxwidth || $height < $minheight || $height > $maxheight) {
@@ -146,37 +146,43 @@ class bricks {
     }
 
     /**
-     * The columns, counted from the brick's left, where a brick above can rest.
+     * The shape of a brick type, or a plain brick standing in for one that is not installed.
      *
      * @param \stdClass $type
-     * @return int[]
+     * @return shape\shape
      */
-    public static function get_stud_columns(\stdClass $type): array {
-        $width = (int) $type->width;
-        switch ($type->shape) {
-            case self::SHAPE_ROUND:
-                return [];
-            case self::SHAPE_SLOPE_LEFT:
-                return [$width - 1];
-            case self::SHAPE_SLOPE_RIGHT:
-                return [0];
-            default:
-                return range(0, $width - 1);
-        }
+    public static function get_shape(\stdClass $type): shape\shape {
+        return shapes::get_or_missing((string) $type->shape);
     }
 
     /**
-     * The columns, counted from the brick's left, that the brick stands on.
+     * The cells a brick of this type fills.
      *
      * @param \stdClass $type
-     * @return int[]
+     * @return array[] [column, row] from its bottom left.
      */
-    public static function get_feet_columns(\stdClass $type): array {
-        $width = (int) $type->width;
-        if ($type->shape === self::SHAPE_ARCH) {
-            return [0, $width - 1];
-        }
-        return range(0, $width - 1);
+    public static function get_cells(\stdClass $type): array {
+        return self::get_shape($type)->get_cells((int) $type->width, (int) $type->height);
+    }
+
+    /**
+     * Where a brick above can rest: the cells just above the studs.
+     *
+     * @param \stdClass $type
+     * @return array[] [column, row] from its bottom left.
+     */
+    public static function get_studs(\stdClass $type): array {
+        return self::get_shape($type)->get_studs((int) $type->width, (int) $type->height);
+    }
+
+    /**
+     * Where the brick rests on what is below it.
+     *
+     * @param \stdClass $type
+     * @return array[] [column, row] from its bottom left.
+     */
+    public static function get_feet(\stdClass $type): array {
+        return self::get_shape($type)->get_feet((int) $type->width, (int) $type->height);
     }
 
     /**
@@ -188,7 +194,7 @@ class bricks {
     public static function get_label(\stdClass $type): string {
         $a = (object) [
             'colour' => get_string('colour' . $type->colour, 'qtype_brickbuild'),
-            'shape' => get_string('shapelabel' . $type->shape, 'qtype_brickbuild'),
+            'shape' => self::get_shape($type)->get_label_name(),
             'width' => (int) $type->width,
             'height' => (int) $type->height,
         ];
@@ -212,27 +218,7 @@ class bricks {
      * @return string SVG path data.
      */
     public static function get_body_path(\stdClass $type): string {
-        $w = $type->width * self::CELL_WIDTH;
-        $h = $type->height * self::CELL_HEIGHT;
-        $cell = self::CELL_WIDTH;
-        $low = self::SLOPE_LOW * self::CELL_HEIGHT;
-        $n = [self::class, 'format_number'];
-        switch ($type->shape) {
-            case self::SHAPE_SLOPE_LEFT:
-                return "M0,{$h}H{$w}V0H" . $n($w - $cell) . "L0," . $n($h - $low) . 'Z';
-            case self::SHAPE_SLOPE_RIGHT:
-                return "M0,{$h}H{$w}V" . $n($h - $low) . "L{$cell},0H0Z";
-            case self::SHAPE_ARCH:
-                // An opening between the end columns, as high as it can be below a band at the top.
-                $rx = ($w - 2 * $cell) / 2;
-                $ry = $h - 0.35 * self::CELL_HEIGHT;
-                return "M0,{$h}V0H{$w}V{$h}H" . $n($w - $cell) . 'A' . $n($rx) . ',' . $n($ry) . " 0 0 0 {$cell},{$h}Z";
-            case self::SHAPE_ROUND:
-                $dome = min($w / 2, 0.5 * self::CELL_HEIGHT);
-                return "M0,{$h}V" . $n($dome) . 'A' . $n($w / 2) . ',' . $n($dome) . " 0 0 1 {$w}," . $n($dome) . "V{$h}Z";
-            default:
-                return "M0,0H{$w}V{$h}H0Z";
-        }
+        return self::get_shape($type)->get_body_path((int) $type->width, (int) $type->height);
     }
 
     /**
@@ -242,11 +228,7 @@ class bricks {
      * @return string SVG path data, empty if it has no studs.
      */
     public static function get_studs_path(\stdClass $type): string {
-        $path = '';
-        foreach (self::get_stud_columns($type) as $c) {
-            $path .= self::stud_path($c * self::CELL_WIDTH, 0);
-        }
-        return $path;
+        return self::get_shape($type)->get_studs_path((int) $type->width, (int) $type->height);
     }
 
     /**
@@ -275,26 +257,8 @@ class bricks {
      * @return array ['shine' => path, 'glass' => path, 'lines' => path], each possibly empty.
      */
     public static function get_detail_paths(\stdClass $type): array {
-        $w = $type->width * self::CELL_WIDTH;
-        $h = $type->height * self::CELL_HEIGHT;
-        $n = [self::class, 'format_number'];
-        $details = ['shine' => '', 'glass' => '', 'lines' => ''];
-        if (in_array($type->shape, [self::SHAPE_BRICK, self::SHAPE_PLATE, self::SHAPE_WINDOW, self::SHAPE_ARCH])) {
-            $details['shine'] = 'M4,5H' . $n($w - 4);
-        }
-        if ($type->shape === self::SHAPE_PLATE) {
-            $details['lines'] = 'M0,' . $n($h / 2) . "H{$w}";
-        }
-        if ($type->shape === self::SHAPE_WINDOW) {
-            $left = 0.4 * self::CELL_WIDTH;
-            $top = 0.35 * self::CELL_HEIGHT;
-            $right = $w - $left;
-            $bottom = $h - $top;
-            $details['glass'] = 'M' . $n($left) . ',' . $n($top) . 'H' . $n($right) . 'V' . $n($bottom) . 'H' . $n($left) . 'Z';
-            $details['lines'] = 'M' . $n($w / 2) . ',' . $n($top) . 'V' . $n($bottom)
-                . 'M' . $n($left) . ',' . $n($h / 2) . 'H' . $n($right);
-        }
-        return $details;
+        return self::get_shape($type)->get_detail_paths((int) $type->width, (int) $type->height)
+            + ['shine' => '', 'glass' => '', 'lines' => ''];
     }
 
     /**

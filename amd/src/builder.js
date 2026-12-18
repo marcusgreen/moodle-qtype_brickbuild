@@ -272,21 +272,7 @@ class Builder {
      * @returns {Array}
      */
     settle(bricks) {
-        if (!this.rules.gravity) {
-            return [...bricks];
-        }
-        const settled = [];
-        [...bricks].sort((a, b) => (a.row - b.row) || (a.col - b.col) || (a.type - b.type)).forEach((brick) => {
-            let row = brick.row;
-            if (!this.isLocked(brick)) {
-                while (row > 0 && !this.rules.supported({...brick, row}, settled)
-                        && this.rules.fits({...brick, row: row - 1}, settled)) {
-                    row--;
-                }
-            }
-            settled.push({...brick, row});
-        });
-        return settled;
+        return this.rules.settle(bricks, (brick) => this.isLocked(brick));
     }
 
     /**

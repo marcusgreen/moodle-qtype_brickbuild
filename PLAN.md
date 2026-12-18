@@ -520,3 +520,23 @@ on a tablet, without help, before calling it done.
 3. Young mode: hidden help, show-me animation, bin and forgiving drags, bigger
    targets, Check and Try again icons, sounds with mute.
 4. Test in Chrome on a tablet-sized window, then with children.
+
+## 20. Shapes from other plugins (done 2026-12-18)
+
+Moodle lets only activity modules, editors, admin tools and local plugins have
+sub-plugins, so other plugins add shapes with a hook instead:
+`\qtype_brickbuild\hook\collect_shapes`, dispatched once per request by
+`\qtype_brickbuild\shapes`. The shapes that come with brickbuild are classes in
+`classes/shape` like any other, so third-party shapes work the same way.
+
+- A shape is a class extending `\qtype_brickbuild\shape\shape`: key, names, sizes,
+  the cells it fills, its studs and feet as `[column, row]` cells, and its drawing.
+  Shapes need not fill their bounding box (an L, stairs, a ledge).
+- Keys from other plugins are `component:name`; `shape` is now char(100).
+- Support is worked out until nothing changes, on the server and in the builder, so a
+  brick may rest on one that comes later in the list (feet above a shape's lowest row).
+- A shape that is not installed stands in as a plain brick; the form keeps it in the
+  select as "Unknown shape (key)" and asks the teacher to choose another.
+- Example plugin: `examples/local_brickshapes_example` (Stairs). Guide: README,
+  "Adding brick shapes".
+

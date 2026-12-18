@@ -491,8 +491,10 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
                 'height' => $type->height,
                 'quantity' => $type->quantity,
                 'label' => bricks::get_label($type),
-                'studs' => bricks::get_stud_columns($type),
-                'feet' => bricks::get_feet_columns($type),
+                // Each is [column, row] from the brick's bottom left, from its shape.
+                'cells' => bricks::get_cells($type),
+                'studs' => bricks::get_studs($type),
+                'feet' => bricks::get_feet($type),
                 'symbol' => "{$symbolprefix}-type{$typeno}",
             ];
         }
