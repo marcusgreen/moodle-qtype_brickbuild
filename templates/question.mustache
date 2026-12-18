@@ -29,7 +29,7 @@
     * pictureurl, imagealt - the uploaded picture and its description, if there is one.
     * drawnpicture - context for qtype_brickbuild/model drawing the answer, when there is no uploaded picture.
     * canvas - context for qtype_brickbuild/model drawing the student's model.
-    * tray - typeno, symbol, viewbox, svgwidth, label, unlimited, left, noneleft for each brick type.
+    * tray - for qtype_brickbuild/tray.
     * fieldname, value - the hidden field holding the model.
     * config - JSON for the builder JavaScript.
     * summary - what the model has, in review.
@@ -65,15 +65,7 @@
         </figure>
     </div>
     {{^readonly}}
-    <div class="brickbuild-tray" role="group" aria-label="{{#str}} trayheading, qtype_brickbuild {{/str}}" data-region="tray">
-        {{#tray}}
-        <button type="button" class="brickbuild-tray-brick btn btn-light" data-type="{{typeno}}" aria-label="{{label}}"
-                title="{{label}}" disabled{{#noneleft}} data-noneleft="1"{{/noneleft}}>
-            <svg viewBox="{{viewbox}}" width="{{svgwidth}}" aria-hidden="true" focusable="false"><use href="#{{symbol}}"/></svg>
-            <span class="brickbuild-tray-count" data-region="count" aria-hidden="true">{{#unlimited}}∞{{/unlimited}}{{^unlimited}}×{{left}}{{/unlimited}}</span>
-        </button>
-        {{/tray}}
-    </div>
+    {{> qtype_brickbuild/tray }}
     <input type="hidden" name="{{fieldname}}" value="{{value}}" data-region="model">
     <noscript><div class="alert alert-warning">{{#str}} needsjavascript, qtype_brickbuild {{/str}}</div></noscript>
     {{/readonly}}

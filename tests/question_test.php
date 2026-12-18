@@ -148,6 +148,7 @@ final class question_test extends \advanced_testcase {
             '3 bricks: 2 × red brick, 2 wide; 1 × blue brick, 4 wide',
             $question->summarise_response(self::response('0:0,0;1:0,1;0:0,2'))
         );
+        $this->assertSame('One brick: 1 × red brick, 2 wide', $question->summarise_response(self::response('0:0,0')));
     }
 
     public function test_classify_response(): void {

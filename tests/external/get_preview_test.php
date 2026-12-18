@@ -86,6 +86,15 @@ final class get_preview_test extends \core_external\tests\externallib_testcase {
             $result['model']
         );
         $this->assertSame('', $result['modelerror']);
+
+        // The builder: the canvas it works on, the tray with the blue brick's limit of 2, one used, and its settings.
+        $this->assertStringContainsString('data-region="canvas"', $result['model']);
+        $this->assertSame(5, substr_count($result['tray'], 'class="brickbuild-tray-brick'));
+        $this->assertStringContainsString('aria-label="blue brick, 4 wide, 1 left"', $result['tray']);
+        $config = json_decode($result['config'], true);
+        $this->assertSame(12, $config['canvaswidth']);
+        $this->assertSame('brickbuild-preview-type1', $config['types'][1]['symbol']);
+        $this->assertSame([1], $config['types'][2]['studs']);
     }
 
     public function test_bad_brick_type_is_explained_and_not_used(): void {
@@ -124,6 +133,7 @@ final class get_preview_test extends \core_external\tests\externallib_testcase {
         $context = $this->set_up_user();
         $result = $this->call($context->id, self::bricks(), '0:0,0', [40, 8, true]);
         $this->assertSame('', $result['model']);
+        $this->assertSame('', $result['tray'] . $result['config']);
         $this->assertSame(get_string('errorcanvas', 'qtype_brickbuild'), $result['modelerror']);
         $this->assertCount(5, $result['bricks']);
     }

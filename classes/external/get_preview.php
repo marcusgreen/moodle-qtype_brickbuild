@@ -44,6 +44,9 @@ class get_preview extends external_api {
     /** Most brick type rows drawn, whatever the form sends. */
     const MAX_ROWS = 50;
 
+    /** Id of the preview canvas, and prefix of its symbol ids. */
+    const ID = 'brickbuild-preview';
+
     /**
      * Parameters for execute().
      *
@@ -108,7 +111,7 @@ class get_preview extends external_api {
 
         // Each brick type, or why it cannot be used. Only allowed types go in the model.
         $types = [];
-        $result = ['bricks' => [], 'model' => '', 'modelerror' => ''];
+        $result = ['bricks' => [], 'model' => '', 'modelerror' => '', 'tray' => '', 'config' => ''];
         foreach (array_slice($params['bricks'], 0, self::MAX_ROWS) as $row) {
             $type = (object) $row;
             $typeno = (int) $type->typeno;
@@ -155,10 +158,15 @@ class get_preview extends external_api {
         ) ?? '';
         $label = $answer->count() ? qtype_brickbuild::describe_model($answer, $types)
             : get_string('canvasempty', 'qtype_brickbuild');
-        $result['model'] = $renderer->render_from_template(
-            'qtype_brickbuild/model',
-            $renderer->get_model_context($question, $answer, 'brickbuild-preview', $label, true)
-        );
+        $canvas = $renderer->get_model_context($question, $answer, self::ID, $label, true);
+        $canvas['region'] = 'canvas';
+        $result['model'] = $renderer->render_from_template('qtype_brickbuild/model', $canvas);
+        // The tray and settings for building the answer with the builder.
+        $result['tray'] = $renderer->render_from_template('qtype_brickbuild/tray', [
+            'id' => self::ID,
+            'tray' => $renderer->get_tray($question, $answer, self::ID),
+        ]);
+        $result['config'] = json_encode($renderer->get_config($question, self::ID));
         return $result;
     }
 
@@ -176,6 +184,8 @@ class get_preview extends external_api {
             ])),
             'model' => new external_value(PARAM_RAW, 'SVG drawing of the answer model, empty if the canvas is not set'),
             'modelerror' => new external_value(PARAM_TEXT, 'What is wrong with the answer model, or empty'),
+            'tray' => new external_value(PARAM_RAW, 'The tray and controls of the builder, empty if the canvas is not set'),
+            'config' => new external_value(PARAM_RAW, 'JSON settings of the builder, empty if the canvas is not set'),
         ]);
     }
 }

@@ -26,6 +26,7 @@
 
     Context variables required for this template:
     * id - id of the SVG, also the prefix of the symbol ids.
+    * region - data-region of the SVG, "canvas" for the one the builder works on; may be empty.
     * label - what the drawing shows, for screen readers.
     * viewbox, aspectratio - the size of the drawing.
     * width, top, height - the canvas: its width, where it starts below the room for studs, its height.
@@ -39,6 +40,7 @@
     Example context (json):
     {
         "id": "q1-bb-canvas",
+        "region": "canvas",
         "label": "Your model: 1 bricks: 1 × red brick, 2 wide",
         "viewbox": "0 0 240 214",
         "aspectratio": "240 / 214",
@@ -57,7 +59,7 @@
         "hasmarks": true
     }
 }}
-<svg class="brickbuild-model" id="{{id}}" viewBox="{{viewbox}}" preserveAspectRatio="xMinYMin meet" style="aspect-ratio: {{aspectratio}}" role="img"
+<svg class="brickbuild-model" id="{{id}}"{{#region}} data-region="{{region}}"{{/region}} viewBox="{{viewbox}}" preserveAspectRatio="xMinYMin meet" style="aspect-ratio: {{aspectratio}}" role="img"
         aria-label="{{label}}" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <defs>
         {{#symbols}}

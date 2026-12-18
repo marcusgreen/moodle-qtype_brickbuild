@@ -176,7 +176,7 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
                 'brick' => bricks::get_label($this->bricks[$typeno]),
             ]);
         }
-        return get_string('summarise', 'qtype_brickbuild', (object) [
+        return get_string($model->count() === 1 ? 'summariseone' : 'summarise', 'qtype_brickbuild', (object) [
             'count' => $model->count(),
             'bricks' => implode('; ', $parts),
         ]);

@@ -1,0 +1,49 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_brickbuild/tray
+
+    The tray of brick types and the builder's controls, below the canvas. The
+    buttons start disabled; the builder JavaScript turns them on.
+
+    Context variables required for this template:
+    * id - prefix for ids, unique on the page.
+    * tray - typeno, symbol, viewbox, svgwidth, label, unlimited, left, noneleft for each brick type.
+
+    Example context (json):
+    {
+        "id": "q1-bb",
+        "tray": [{"typeno": 0, "symbol": "q1-bb-canvas-type0", "viewbox": "-2 -10 84 62", "svgwidth": 42,
+            "label": "red brick, 2 wide, 3 left", "unlimited": false, "left": 3, "noneleft": false}]
+    }
+}}
+<div class="brickbuild-tray" role="group" aria-label="{{#str}} trayheading, qtype_brickbuild {{/str}}" data-region="tray">
+    {{#tray}}
+    <button type="button" class="brickbuild-tray-brick btn btn-light" data-type="{{typeno}}" aria-label="{{label}}"
+            aria-pressed="false" title="{{label}}" disabled{{#noneleft}} data-noneleft="1"{{/noneleft}}>
+        <svg viewBox="{{viewbox}}" width="{{svgwidth}}" aria-hidden="true" focusable="false"><use href="#{{symbol}}"/></svg>
+        <span class="brickbuild-tray-count" data-region="count" aria-hidden="true">{{#unlimited}}∞{{/unlimited}}{{^unlimited}}×{{left}}{{/unlimited}}</span>
+    </button>
+    {{/tray}}
+</div>
+<div class="brickbuild-controls" data-region="controls" hidden>
+    <button type="button" class="btn btn-secondary" data-action="undo" disabled>{{#str}} undo, qtype_brickbuild {{/str}}</button>
+    <button type="button" class="btn btn-secondary" data-action="clear" disabled>{{#str}} clear, qtype_brickbuild {{/str}}</button>
+    <span class="brickbuild-help">{{#str}} placehelp, qtype_brickbuild {{/str}}</span>
+</div>
+<p id="{{id}}-keyhelp" class="visually-hidden">{{#str}} keyhelp, qtype_brickbuild {{/str}}</p>
+<div class="visually-hidden" aria-live="polite" data-region="announce"></div>

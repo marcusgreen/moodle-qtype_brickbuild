@@ -185,7 +185,7 @@ class qtype_brickbuild extends question_type {
                 ]);
             }
         }
-        return get_string('imagealtdrawn', 'qtype_brickbuild', (object) [
+        return get_string($model->count() === 1 ? 'imagealtdrawnone' : 'imagealtdrawn', 'qtype_brickbuild', (object) [
             'count' => $model->count(),
             'bricks' => implode('; ', $parts),
         ]);

@@ -83,6 +83,12 @@ final class renderer_test extends \advanced_testcase {
         // The model is in the hidden field, and the builder has its settings.
         $this->assertMatchesRegularExpression('~<input type="hidden" name="[^"]*_model" value="0:0,0;1:0,1"~', $html);
         $this->assertStringContainsString('data-config="{&quot;canvaswidth&quot;:12', $html);
+        // The builder: the canvas it works on, its controls and help, and where it announces moves.
+        $this->assertMatchesRegularExpression('~<svg class="brickbuild-model" id="[^"]*-bb-canvas" data-region="canvas"~', $html);
+        $this->assertStringContainsString('data-action="undo"', $html);
+        $this->assertStringContainsString('data-action="clear"', $html);
+        $this->assertStringContainsString('-bb-keyhelp"', $html);
+        $this->assertStringContainsString('data-region="announce"', $html);
         // No marks while attempting.
         $this->assertStringNotContainsString('brickbuild-mark', $html);
     }
@@ -119,7 +125,9 @@ final class renderer_test extends \advanced_testcase {
         $this->assertSame(1, substr_count($html, 'brickbuild-brick-incorrect'));
         // The missing red brick is outlined where it would be: column 5, row 2 (y = 8 + 5 * 48 + 2).
         $this->assertStringContainsString('<rect class="brickbuild-missing" x="202" y="250"', $html);
-        // Read only: no tray, no field.
+        // Read only: no builder, no tray, no field.
+        $this->assertStringNotContainsString('data-region="canvas"', $html);
+        $this->assertStringNotContainsString('data-action="undo"', $html);
         $this->assertStringNotContainsString('brickbuild-tray', $html);
         $this->assertStringNotContainsString('_model" value=', $html);
         // The right answer is drawn.

@@ -139,3 +139,71 @@
     height: auto;
     max-height: 4.5rem;
 }
+
+/* The builder. */
+.brickbuild-model[data-region="canvas"],
+.brickbuild-tray-brick {
+    touch-action: none;
+}
+
+.brickbuild-model[data-region="canvas"] .brickbuild-brick {
+    cursor: grab;
+}
+
+.brickbuild-model .brickbuild-ring {
+    fill: none;
+    stroke: none;
+}
+
+.brickbuild-model .brickbuild-brick:focus {
+    outline: none;
+}
+
+.brickbuild-model .brickbuild-brick:focus-visible .brickbuild-ring {
+    stroke: #0f6cbf;
+    stroke-width: 4;
+}
+
+.brickbuild-model .brickbuild-ghost {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.brickbuild-model .brickbuild-ghost .brickbuild-ring {
+    stroke: #1d2125;
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+}
+
+.brickbuild-model .brickbuild-ghost-invalid .brickbuild-ring {
+    stroke: #ca3120;
+    stroke-width: 3;
+}
+
+.brickbuild-model .brickbuild-ghost-away {
+    display: none;
+}
+
+.brickbuild-tray-brick[aria-pressed="true"] {
+    outline: 3px solid #0f6cbf;
+    outline-offset: 2px;
+}
+
+.brickbuild-tray-brick.brickbuild-noneleft {
+    opacity: 0.45;
+}
+
+.brickbuild-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+@media (forced-colors: active) {
+    .brickbuild-model .brickbuild-brick:focus-visible .brickbuild-ring,
+    .brickbuild-model .brickbuild-ghost .brickbuild-ring {
+        stroke: Highlight;
+    }
+}

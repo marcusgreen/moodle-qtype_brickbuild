@@ -373,7 +373,7 @@ bundled builder JS in `mobile/`.
    does not renumber the others.
 4. **Rendering** *(done)* – SVG paths in `bricks.php`, SVG symbols, model template, picture drawn from model, tray, review
    marks.
-5. **Builder JS** – drag, gravity, keyboard, hidden input, undo/clear, live region;
+5. **Builder JS** *(done, without Behat)* – drag, gravity, keyboard, hidden input, undo/clear, live region;
    then author mode in the edit form via `get_preview`. Behat.
 6. **Polish** – hints (lock, next brick), confetti, settings defaults, colour-blind
    aids, responsive layout, README, user docs, example questions.

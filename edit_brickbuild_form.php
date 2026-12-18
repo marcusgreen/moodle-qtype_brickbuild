@@ -84,7 +84,7 @@ class qtype_brickbuild_edit_form extends question_edit_form {
 
         $mform->addElement('advcheckbox', 'showgrid', get_string('showgrid', 'qtype_brickbuild'));
 
-        // Typed in for now; the builder in phase 5 fills it.
+        // Filled by the builder in the preview below; it can also be typed, and must be without JavaScript.
         $mform->addElement('textarea', 'answermodel', get_string('answermodel', 'qtype_brickbuild'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('answermodel', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('answermodel', 'answermodel', 'qtype_brickbuild');
@@ -97,7 +97,7 @@ class qtype_brickbuild_edit_form extends question_edit_form {
             html_writer::div(
                 get_string('previewnojs', 'qtype_brickbuild'),
                 'brickbuild-model-preview',
-                ['data-region' => 'brickbuild-modelpreview', 'aria-live' => 'polite']
+                ['data-region' => 'brickbuild-modelpreview']
             )
         );
         $mform->addHelpButton('modelpreview', 'modelpreview', 'qtype_brickbuild');

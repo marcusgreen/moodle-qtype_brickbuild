@@ -17,11 +17,13 @@
 
 /**
  * Live preview in the brickbuild question form: a drawing of each brick type
- * beside its row, and of the answer model under it.
+ * beside its row, and of the answer model under it, which is also a builder:
+ * teachers build the answer with the bricks in its tray, as students will.
  *
  * The drawings come from the server, from the same code as the question, so
  * the form shows what students will see. They are redrawn when a brick type,
- * the canvas or gravity changes, and as the answer model is typed.
+ * the canvas or gravity changes, and as the answer model is typed. The builder
+ * writes the answer model; that does not redraw, the builder draws itself.
  *
  * @module     qtype_brickbuild/preview
  * @copyright  2026 Marcus Green
@@ -29,6 +31,7 @@
  */
 
 import Ajax from 'core/ajax';
+import {attach} from 'qtype_brickbuild/builder';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
@@ -94,6 +97,8 @@ const show = (region, html, error) => {
     if (error) {
         const message = document.createElement('div');
         message.className = 'text-danger small';
+        message.dataset.region = 'brickbuild-modelerror';
+        message.setAttribute('role', 'status');
         message.textContent = error;
         region.append(message);
     }
@@ -142,7 +147,11 @@ export const init = (contextId) => {
                     show(region, brick.html, brick.error);
                 }
             });
-            show(modelRegion, preview.model, preview.modelerror);
+            show(modelRegion, preview.model + preview.tray, preview.modelerror);
+            if (preview.config) {
+                modelRegion.dataset.config = preview.config;
+                return attach(modelRegion, field('answermodel'));
+            }
             return null;
         })
         .catch(Notification.exception)
@@ -161,6 +170,10 @@ export const init = (contextId) => {
         }
     });
     field('answermodel')?.addEventListener('input', schedule);
+    // A model built with the builder has no mistakes to show.
+    field('answermodel')?.addEventListener('change', () => {
+        modelRegion.querySelector('[data-region="brickbuild-modelerror"]')?.remove();
+    });
 
     refresh();
 };

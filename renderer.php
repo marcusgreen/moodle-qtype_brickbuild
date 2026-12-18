@@ -69,6 +69,10 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             (bool) $question->showgrid,
             $marks
         );
+        if (!$options->readonly) {
+            // The canvas the builder works on.
+            $canvas['region'] = 'canvas';
+        }
 
         $picture = $this->get_picture($qa);
         $drawnpicture = null;
@@ -97,6 +101,9 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             'summary' => $showcorrectness ? ($question->summarise_response($response) ?? '') : '',
         ];
         $output = $this->render_from_template('qtype_brickbuild/question', $context);
+        if (!$options->readonly) {
+            $this->page->requires->js_call_amd('qtype_brickbuild/builder', 'init', [$idprefix]);
+        }
 
         if ($qa->get_state() == question_state::$invalid) {
             $output .= html_writer::div($question->get_validation_error($response), 'validationerror');
@@ -252,7 +259,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
      * @param string $symbolprefix the id of the SVG holding the brick symbols.
      * @return array[] for the qtype_brickbuild/question template.
      */
-    protected function get_tray(qtype_brickbuild_question $question, model $model, string $symbolprefix): array {
+    public function get_tray(qtype_brickbuild_question $question, model $model, string $symbolprefix): array {
         $used = $model->count_by_type();
         $n = [bricks::class, 'format_number'];
         $tray = [];
@@ -285,7 +292,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
      * @param string $symbolprefix the id of the SVG holding the brick symbols.
      * @return array
      */
-    protected function get_config(qtype_brickbuild_question $question, string $symbolprefix): array {
+    public function get_config(qtype_brickbuild_question $question, string $symbolprefix): array {
         $types = [];
         foreach ($question->bricks as $typeno => $type) {
             $types[] = [

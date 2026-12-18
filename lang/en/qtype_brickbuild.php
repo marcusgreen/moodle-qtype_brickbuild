@@ -23,8 +23,17 @@
  */
 
 $string['addbricks'] = 'Add {$a} more brick types';
+$string['announcecancelled'] = 'Put back.';
+$string['announcecannot'] = 'It cannot go here.';
+$string['announcecleared'] = 'All the bricks are gone. Undo puts them back.';
+$string['announcemove'] = '{$a->brick}: column {$a->col}, row {$a->row}.';
+$string['announcenoneleft'] = 'There are no more {$a} in the tray.';
+$string['announcepickedup'] = '{$a->brick} picked up. Column {$a->col}, row {$a->row}. Use the arrow keys to move it, Enter to put it down.';
+$string['announceplaced'] = '{$a->brick} put down at column {$a->col}, row {$a->row}. Bricks on the canvas: {$a->count}.';
+$string['announceremoved'] = '{$a->brick} taken away. Bricks on the canvas: {$a->count}.';
+$string['announceundone'] = 'Undone. Bricks on the canvas: {$a}.';
 $string['answermodel'] = 'Answer model';
-$string['answermodel_help'] = 'The model students must build. Until the builder is added to this form, type each brick as type:column,row and separate the bricks with semicolons. The type is the number of the brick type less one, so Brick type 1 is 0. Columns count from 0 at the left and rows from 0 on the baseplate, and each brick is placed by its bottom left corner.
+$string['answermodel_help'] = 'The model students must build. Build it in the preview below with the bricks in its tray, as students will, and it is written here. It can also be typed: each brick as type:column,row, with the bricks separated by semicolons. The type is the number of the brick type less one, so Brick type 1 is 0. Columns count from 0 at the left and rows from 0 on the baseplate, and each brick is placed by its bottom left corner.
 
 For example, 0:0,0;1:0,1 is a brick of type 1 on the baseplate at the left, with a brick of type 2 on top of it.';
 $string['brickat'] = '{$a->brick}, at column {$a->col}, row {$a->row}';
@@ -52,6 +61,7 @@ $string['checkpartial'] = 'Check unfinished models';
 $string['checkpartial_help'] = 'Without this, Check only marks a model that has at least as many bricks as the answer. Before then it says how many bricks the model has, and does not use a try.
 
 With this, Check marks the model as it is, as soon as it has a brick. Each Check uses a try, the hints are shown, and the penalty applies to later tries.';
+$string['clear'] = 'Clear';
 $string['colour'] = 'Colour';
 $string['colourblack'] = 'black';
 $string['colourblue'] = 'blue';
@@ -91,17 +101,20 @@ $string['gravity_help'] = 'Every brick must rest on the baseplate or on the stud
 $string['imagealt'] = 'Description of the picture';
 $string['imagealt_help'] = 'Describes the model for students who use a screen reader. If the picture is drawn from the answer model and this is left empty, a description is made from the bricks in the answer.';
 $string['imagealtdrawn'] = 'A model of {$a->count} bricks: {$a->bricks}';
+$string['imagealtdrawnone'] = 'A model of one brick: {$a->bricks}';
 $string['imagedrawn'] = 'Draw it from the answer model';
 $string['imageheader'] = 'Picture';
 $string['imagesource'] = 'Picture of the model';
 $string['imagesource_help'] = 'The picture students copy. Drawn from the answer model, it always matches the answer. An uploaded picture, such as a photo of real bricks, must be checked against the answer model by hand.';
 $string['imageuploaded'] = 'Upload a picture';
+$string['keyhelp'] = 'To add a brick, choose it in the tray, then move it with the arrow keys and press Enter to put it down. On a brick, press Enter to pick it up and move it, or Delete to take it away. Escape puts a brick back. Control and Z undoes.';
 $string['modelpreview'] = 'Preview';
-$string['modelpreview_help'] = 'The answer model as students will see it in the picture, drawn as you edit the brick types, the canvas and the answer model. If something is wrong with the answer model, the preview says what, and draws the bricks that can be placed.';
+$string['modelpreview_help'] = 'The answer model as students will see it in the picture, drawn as you edit the brick types, the canvas and the answer model. Build the answer here: drag bricks from the tray, or choose one and click where it goes, as students will. If something is wrong with a typed answer model, the preview says what, and draws the bricks that can be placed.';
 $string['needsjavascript'] = 'Building the model needs JavaScript.';
 $string['noshape'] = 'None';
 $string['numpartscorrect'] = 'Bricks in the right place: {$a}.';
 $string['picturecaption'] = 'Build this';
+$string['placehelp'] = 'Drag bricks from the tray onto the baseplate, or choose a brick and click where it goes. Drag a brick off the canvas to take it away.';
 $string['pleasebuild'] = 'Build the model before checking it.';
 $string['pleasefinish'] = 'Your model has {$a->placed} bricks. The model in the picture has {$a->total}.';
 $string['pluginname'] = 'Brick build';
@@ -134,9 +147,11 @@ $string['shapesloperight'] = 'Slope down to the right';
 $string['shapewindow'] = 'Window';
 $string['showgrid'] = 'Show grid lines';
 $string['summarise'] = '{$a->count} bricks: {$a->bricks}';
+$string['summariseone'] = 'One brick: {$a->bricks}';
 $string['summarisetype'] = '{$a->count} × {$a->brick}';
 $string['traybrick'] = '{$a->brick}, {$a->left} left';
 $string['traybrickunlimited'] = '{$a}, as many as you like';
 $string['trayheading'] = 'Bricks to build with';
+$string['undo'] = 'Undo';
 $string['unlimited'] = 'Unlimited';
 $string['widthbyheight'] = 'by';
