@@ -87,8 +87,8 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
     public $answermodel;
     /** @var array brick types, typeno => stdClass with shape, width, height, colour, quantity. */
     public $bricks = [];
-    /** @var bool whether the question is set up for young learners who cannot read yet. */
-    public $youngmode = false;
+    /** @var bool whether the question gives extra help with building. */
+    public $extrahelp = false;
     /** @var int one of the GUIDE_ constants. */
     public $guide = self::GUIDE_NONE;
 

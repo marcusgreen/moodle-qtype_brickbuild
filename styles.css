@@ -208,7 +208,7 @@
     }
 }
 
-/* Young learners: things a child can see instead of read. */
+/* Pictures instead of words, for every question. */
 .brickbuild-model .brickbuild-outline {
     pointer-events: none;
 }
@@ -234,6 +234,13 @@
 }
 
 .brickbuild-tray-count {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.brickbuild-dots {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 2px;
@@ -308,7 +315,7 @@
     }
 }
 
-/* Young mode. */
+/* Extra help. */
 .brickbuild-question {
     position: relative;
 }
@@ -384,43 +391,59 @@
     display: inline;
 }
 
-.que.brickbuild .brickbuild-young .brickbuild-tray-brick {
+.que.brickbuild .brickbuild-extrahelp .brickbuild-tray-brick {
     min-width: 64px;
     min-height: 64px;
 }
 
-.que.brickbuild .brickbuild-young .brickbuild-tray-brick svg {
+.que.brickbuild .brickbuild-extrahelp .brickbuild-tray-brick svg {
     max-height: 5rem;
 }
 
-.brickbuild-young .brickbuild-controls .btn {
+.brickbuild-extrahelp .brickbuild-controls .btn {
     min-height: 48px;
 }
 
-/* Cells at least 48px wide: on a small screen the canvas scrolls sideways instead of shrinking. */
-.brickbuild-young .brickbuild-build {
+/*
+ * Cells at least 48px wide. The canvas asks for that much room, so the picture moves above it
+ * when both do not fit side by side; only on a really small screen does the canvas scroll sideways.
+ */
+.que.brickbuild .brickbuild-extrahelp .brickbuild-build {
+    flex-basis: calc(var(--brickbuild-cols, 12) * 48px);
     overflow-x: auto;
 }
 
-.que.brickbuild .brickbuild-young .brickbuild-build .brickbuild-model {
+.que.brickbuild .brickbuild-extrahelp .brickbuild-build .brickbuild-model {
     min-width: calc(var(--brickbuild-cols, 12) * 48px);
 }
 
 /* Pictures on Check and Try again, for children who cannot read them. */
-.que.brickbuild:has(.brickbuild-young) .im-controls [name$="_-submit"],
-.que.brickbuild:has(.brickbuild-young) .im-controls [name$="_-tryagain"] {
+.que.brickbuild:has(.brickbuild-extrahelp) .im-controls [name$="_-submit"],
+.que.brickbuild:has(.brickbuild-extrahelp) .im-controls [name$="_-tryagain"] {
     min-height: 3rem;
     padding: 0.5rem 1.25rem;
     font-size: 1.15rem;
 }
 
-.que.brickbuild:has(.brickbuild-young) .im-controls [name$="_-submit"]::before {
+.que.brickbuild:has(.brickbuild-extrahelp) .im-controls [name$="_-submit"]::before {
     content: "\2714\00a0";
     color: #357a32;
     font-size: 1.4em;
 }
 
-.que.brickbuild:has(.brickbuild-young) [name$="_-tryagain"]::before {
+.que.brickbuild:has(.brickbuild-extrahelp) [name$="_-tryagain"]::before {
     content: "\21bb\00a0";
     font-size: 1.4em;
+}
+
+/* The brick being dragged, under the pointer wherever it goes. */
+.brickbuild-avatar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1050;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0.85;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
 }

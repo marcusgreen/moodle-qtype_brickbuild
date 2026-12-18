@@ -137,14 +137,16 @@ class Builder {
         this.root.querySelectorAll(SELECTORS.TRAY_BRICK).forEach((button) => {
             button.disabled = false;
         });
-        // Young learners: a bin to take bricks away, sounds with a mute button, and a show-me animation.
-        this.young = !!this.config.youngmode;
-        this.bin = this.young ? this.root.querySelector('[data-region="bin"]') : null;
+        // Extra help: a bin to take bricks away, sounds with a mute button, and a show-me animation.
+        this.extrahelp = !!this.config.extrahelp;
+        this.bin = this.extrahelp ? this.root.querySelector('[data-region="bin"]') : null;
         if (this.bin) {
             this.bin.disabled = false;
         }
         this.showMute();
-        if (this.young && !this.shownOnce) {
+        // The show-me animation plays once: until local storage is emptied, which Moodle
+        // does at each login (and on every page when JavaScript caching is off).
+        if (this.extrahelp && !this.shownOnce) {
             this.shownOnce = true;
             let seen = false;
             try {
@@ -288,25 +290,28 @@ class Builder {
     }
 
     /**
-     * Show how many of a brick type are left: dots to count, a number when there
-     * are many, nothing when there are as many as are wanted.
+     * Show how many of a brick type are left: a number (∞ when there are as many as
+     * are wanted), and with extra help dots to count as well.
      *
      * @param {HTMLElement} count
      * @param {number} left
      */
     drawCount(count, left) {
         count.replaceChildren();
-        if (left === Infinity) {
-            return;
-        }
-        if (left > 10) {
-            count.textContent = '×' + left;
-            return;
-        }
-        for (let i = 0; i < left; i++) {
-            const dot = document.createElement('span');
-            dot.className = 'brickbuild-dot';
-            count.append(dot);
+        const number = document.createElement('span');
+        number.className = 'brickbuild-tray-number';
+        number.textContent = left === Infinity ? '∞' : '×' + Math.max(0, left);
+        count.append(number);
+        // With extra help, dots a child can count beside the number.
+        if (this.extrahelp && left !== Infinity && left > 0 && left <= 10) {
+            const dots = document.createElement('span');
+            dots.className = 'brickbuild-dots';
+            for (let i = 0; i < left; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'brickbuild-dot';
+                dots.append(dot);
+            }
+            count.append(dots);
         }
     }
 
@@ -616,8 +621,52 @@ class Builder {
         }
         if (this.holding) {
             this.follow(e);
+            this.moveAvatar(e);
             this.bin?.classList.toggle('brickbuild-bin-over', this.overBin(e));
         }
+    }
+
+    /**
+     * The brick being dragged, under the pointer wherever it goes: over the tray, the page
+     * and the canvas. Drawn at the size it has on the canvas, held where it was picked up.
+     *
+     * @param {PointerEvent} e
+     */
+    moveAvatar(e) {
+        const matrix = this.canvas.getScreenCTM();
+        if (!matrix) {
+            return;
+        }
+        const scale = matrix.a;
+        const type = this.type(this.holding.brick);
+        const width = type.width * this.config.cellwidth;
+        const height = type.height * this.config.cellheight;
+        if (!this.avatar) {
+            const studs = 10;
+            this.avatar = document.createElementNS(SVGNS, 'svg');
+            this.avatar.setAttribute('class', 'brickbuild-avatar');
+            this.avatar.setAttribute('aria-hidden', 'true');
+            this.avatar.setAttribute('viewBox', `0 ${-studs} ${width} ${height + studs}`);
+            this.avatar.style.width = `${width * scale}px`;
+            this.avatar.style.height = `${(height + studs) * scale}px`;
+            const use = document.createElementNS(SVGNS, 'use');
+            use.setAttribute('href', '#' + type.symbol);
+            this.avatar.append(use);
+            this.root.append(this.avatar);
+        }
+        // Where the pointer holds the brick: the cell picked up, or the middle of the bottom row from the tray.
+        const grab = this.holding.grab ?? {col: Math.floor((type.width - 1) / 2), row: 0};
+        const x = (grab.col + 0.5) * this.config.cellwidth * scale;
+        const y = (10 + height - (grab.row + 0.5) * this.config.cellheight) * scale;
+        this.avatar.style.transform = `translate(${e.clientX - x}px, ${e.clientY - y}px)`;
+    }
+
+    /**
+     * Stop showing the dragged brick under the pointer.
+     */
+    dropAvatar() {
+        this.avatar?.remove();
+        this.avatar = null;
     }
 
     /**
@@ -633,18 +682,16 @@ class Builder {
         }
         const pending = new Pending('qtype_brickbuild/drop');
         this.bin?.classList.remove('brickbuild-bin-over');
-        if (this.young && this.overBin(e)) {
+        if (this.extrahelp && this.overBin(e)) {
             this.binHeld();
         } else if (this.cellAt(e)) {
             if (!this.drop()) {
                 this.cancel(false);
             }
-        } else if (this.holding.from && !this.young) {
-            // Dragged off the canvas: take it away.
-            this.binHeld();
         } else {
-            // Young learners drag off the canvas by accident: put the brick back.
-            this.cancel(!!this.holding.from);
+            // Dragged off the canvas: a brick from the canvas is taken away and goes back in the
+            // tray, so its count goes up; a new brick from the tray just goes back.
+            this.binHeld();
         }
         // A drag ends with a click on what it started on; do not treat that as a choice.
         this.ignoreClick = true;
@@ -655,12 +702,12 @@ class Builder {
     }
 
     /**
-     * Play a sound, for young learners only.
+     * Play a sound, with extra help only.
      *
      * @param {string} name
      */
     sound(name) {
-        if (this.young) {
+        if (this.extrahelp) {
             Sound.play(name);
         }
     }
@@ -794,6 +841,7 @@ class Builder {
                 window.removeEventListener('pointermove', move);
                 window.removeEventListener('pointerup', end);
                 window.removeEventListener('pointercancel', end);
+                this.dropAvatar();
                 if (event.type === 'pointercancel') {
                     this.press = null;
                     this.cancel(false);

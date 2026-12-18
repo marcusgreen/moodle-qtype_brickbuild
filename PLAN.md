@@ -450,8 +450,9 @@ exact, since the guide shows where to build.
 - **Show-me animation**: the first time a child opens a brickbuild question (and again
   from a "?" button), a hand drags a brick from the tray onto the canvas and lets go;
   the brick falls into place. A still arrow from tray to canvas when the device asks
-  for reduced motion. Remembered per browser (local storage), so it is not repeated
-  on every question.
+  for reduced motion. Remembered in the browser's local storage, so it is not repeated
+  on every question. Moodle empties local storage at each login (and, with JavaScript
+  caching off, on every page), so in practice it plays once per login.
 - **Forgiving drags** (young mode): letting go of a brick outside the canvas puts it
   back where it was instead of taking it away; to take a brick away, drop it on a
   **bin** beside the tray. Small hands drag off the canvas by accident; a bin is a
@@ -467,10 +468,16 @@ exact, since the guide shows where to build.
 - **Sounds** made with the browser's Web Audio API, so there are no sound files to
   license: a soft click when a brick lands, a pop when one is taken away, a short
   tune when the model is right. A mute button (speaker icon) beside Undo; muted is
-  remembered per browser.
+  remembered until the student next logs in (local storage, which Moodle empties at login).
 - In review the ticks and crosses already say right or wrong by shape and colour.
 
 ### 19.6 Settings
+
+*Renamed 2026-12-18:* the switch is **Extra help** (field `extrahelp`), under the form
+heading **Help for students** with the question audio and the guide. It helps young
+children who cannot read, and equally beginners or students on a small touchscreen,
+so it is not named after young learners. Below, "young mode" means extra help.
+
 
 - A per-question checkbox **Young learners**, default from a site setting, which turns
   on the young-mode parts above: the hidden help text and show-me animation,
@@ -500,8 +507,9 @@ on a tablet, without help, before calling it done.
 2. **Recorded audio only**: question audio from the teacher; no browser speech.
 3. **Sounds** on by default in young mode, with a mute button.
 4. **Guide on the canvas** as a question option.
-5. **Bin** for taking bricks away in young mode; dragging off the canvas puts a
-   brick back.
+5. **Bin** for taking bricks away in young mode. *Changed 2026-12-18:* dragging a brick
+   off the canvas takes it away in every mode, and its tray count goes back up; the bin
+   is a visible place to do the same.
 
 ### 19.10 Order of work
 

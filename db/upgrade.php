@@ -47,5 +47,20 @@ function xmldb_qtype_brickbuild_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121802, 'qtype', 'brickbuild');
     }
 
+    if ($oldversion < 2026121803) {
+        // Young mode is extra help for any student who needs it, not only young learners.
+        $table = new xmldb_table('qtype_brickbuild_options');
+        $field = new xmldb_field('youngmode', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'answermodel');
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->rename_field($table, $field, 'extrahelp');
+        }
+        $value = get_config('qtype_brickbuild', 'youngmode');
+        if ($value !== false) {
+            set_config('extrahelp', $value, 'qtype_brickbuild');
+            unset_config('youngmode', 'qtype_brickbuild');
+        }
+        upgrade_plugin_savepoint(true, 2026121803, 'qtype', 'brickbuild');
+    }
+
     return true;
 }

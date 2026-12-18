@@ -52,7 +52,7 @@ final class backup_test extends \restore_date_testcase {
             'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
             'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
             'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
-            'youngmode' => 1,
+            'extrahelp' => 1,
         ]);
         $quiz = $generator->create_module('quiz', ['course' => $course->id]);
         quiz_add_quiz_question($question->id, $quiz);

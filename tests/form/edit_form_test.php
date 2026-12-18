@@ -127,7 +127,7 @@ final class edit_form_test extends \advanced_testcase {
         $html = $form->render();
 
         $this->assertStringContainsString('data-maxsize="' . \qtype_brickbuild::IMAGE_MAX_SIZE . '"', $html);
-        $names = ['youngmode', 'questionaudio', 'guide', 'hintlockcorrect[0]', 'hintshownext[1]',
+        $names = ['extrahelp', 'questionaudio', 'guide', 'hintlockcorrect[0]', 'hintshownext[1]',
             'bricks[0][shape]', 'bricks[3][quantity]', 'canvaswidth', 'canvasheight', 'gravity', 'positionmode',
             'showgrid', 'answermodel', 'imagesource', 'imagealt', 'gradingmode', 'checkpartial', 'correctfeedback', 'hint[0]'];
         foreach ($names as $name) {

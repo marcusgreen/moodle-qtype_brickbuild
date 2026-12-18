@@ -46,11 +46,11 @@ class qtype_brickbuild_edit_form extends question_edit_form {
     protected function definition_inner($mform) {
         global $PAGE;
 
-        $mform->addElement('header', 'youngheader', get_string('youngheader', 'qtype_brickbuild'));
-        $mform->setExpanded('youngheader');
-        $mform->addElement('advcheckbox', 'youngmode', get_string('youngmode', 'qtype_brickbuild'));
-        $mform->setDefault('youngmode', (int) get_config('qtype_brickbuild', 'youngmode'));
-        $mform->addHelpButton('youngmode', 'youngmode', 'qtype_brickbuild');
+        $mform->addElement('header', 'helpheader', get_string('helpheader', 'qtype_brickbuild'));
+        $mform->setExpanded('helpheader');
+        $mform->addElement('advcheckbox', 'extrahelp', get_string('extrahelp', 'qtype_brickbuild'));
+        $mform->setDefault('extrahelp', (int) get_config('qtype_brickbuild', 'extrahelp'));
+        $mform->addHelpButton('extrahelp', 'extrahelp', 'qtype_brickbuild');
         $mform->addElement(
             'filemanager',
             'questionaudio',
@@ -59,6 +59,10 @@ class qtype_brickbuild_edit_form extends question_edit_form {
             qtype_brickbuild::audio_file_options()
         );
         $mform->addHelpButton('questionaudio', 'questionaudio', 'qtype_brickbuild');
+        $mform->addElement('select', 'guide', get_string('guide', 'qtype_brickbuild'), qtype_brickbuild::get_guide_options());
+        $mform->addHelpButton('guide', 'guide', 'qtype_brickbuild');
+        // With a guide the model is built where the guide shows, so the position is exact.
+        $mform->disabledIf('positionmode', 'guide', 'neq', qtype_brickbuild_question::GUIDE_NONE);
 
         $this->definition_bricks($mform);
 
@@ -95,11 +99,6 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         );
         $mform->setDefault('positionmode', qtype_brickbuild_question::POSITION_ANYWHERE);
         $mform->addHelpButton('positionmode', 'positionmode', 'qtype_brickbuild');
-
-        $mform->addElement('select', 'guide', get_string('guide', 'qtype_brickbuild'), qtype_brickbuild::get_guide_options());
-        $mform->addHelpButton('guide', 'guide', 'qtype_brickbuild');
-        // With a guide the model is built where the guide shows, so the position is exact.
-        $mform->disabledIf('positionmode', 'guide', 'neq', qtype_brickbuild_question::GUIDE_NONE);
 
         $mform->addElement('advcheckbox', 'showgrid', get_string('showgrid', 'qtype_brickbuild'));
 

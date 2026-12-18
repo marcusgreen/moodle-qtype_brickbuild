@@ -224,17 +224,17 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertCount(3, $responses);
     }
 
-    public function test_young_learner_options_hints_and_audio(): void {
+    public function test_extra_help_guide_hints_and_audio(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
         [$question, $category] = $this->create_question([
-            'youngmode' => 1,
+            'extrahelp' => 1,
             'guide' => \qtype_brickbuild_question::GUIDE_OUTLINE,
             'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
         ]);
 
         $data = \question_bank::load_question_data($question->id);
-        $this->assertEquals(1, $data->options->youngmode);
+        $this->assertEquals(1, $data->options->extrahelp);
         $this->assertEquals(\qtype_brickbuild_question::GUIDE_OUTLINE, $data->options->guide);
         // A guide shows where to build, so the position becomes exact.
         $this->assertEquals(\qtype_brickbuild_question::POSITION_EXACT, $data->options->positionmode);
@@ -251,7 +251,7 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertSame(['sound.mp3'], array_values(array_map(fn($file) => $file->get_filename(), $files)));
 
         $definition = \question_bank::load_question($question->id);
-        $this->assertTrue($definition->youngmode);
+        $this->assertTrue($definition->extrahelp);
         $this->assertSame(\qtype_brickbuild_question::GUIDE_OUTLINE, $definition->guide);
         $this->assertInstanceOf(\qtype_brickbuild\hint::class, $definition->hints[0]);
         $this->assertFalse($definition->hints[0]->lockcorrect);
@@ -286,10 +286,10 @@ final class questiontype_test extends \advanced_testcase {
             'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
             'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
             'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
-            'youngmode' => 1,
+            'extrahelp' => 1,
         ]);
         $xml = $this->export_question($question->id);
-        $this->assertStringContainsString('<youngmode>1</youngmode>', $xml);
+        $this->assertStringContainsString('<extrahelp>1</extrahelp>', $xml);
         $this->assertStringContainsString('<questionaudio>', $xml);
         $this->assertStringContainsString('<options>lock,next</options>', $xml);
         $this->assertStringContainsString('<canvasheight>10</canvasheight>', $xml);
@@ -317,7 +317,7 @@ final class questiontype_test extends \advanced_testcase {
         $new = \question_bank::load_question_data($newid);
         $old = \question_bank::load_question_data($question->id);
         $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
-            'imagesource', 'imagealt', 'answermodel', 'youngmode', 'guide', 'partiallycorrectfeedback', 'shownumcorrect'];
+            'imagesource', 'imagealt', 'answermodel', 'extrahelp', 'guide', 'partiallycorrectfeedback', 'shownumcorrect'];
         foreach ($fields as $field) {
             $this->assertEquals($old->options->$field, $new->options->$field, $field);
         }

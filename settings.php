@@ -26,9 +26,9 @@ defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_configcheckbox(
-        'qtype_brickbuild/youngmode',
-        get_string('youngmode', 'qtype_brickbuild'),
-        get_string('youngmode_setting', 'qtype_brickbuild'),
+        'qtype_brickbuild/extrahelp',
+        get_string('extrahelp', 'qtype_brickbuild'),
+        get_string('extrahelp_setting', 'qtype_brickbuild'),
         0
     ));
 }

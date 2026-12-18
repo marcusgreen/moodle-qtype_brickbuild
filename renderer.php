@@ -47,7 +47,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
     /** Seconds after marking during which the model counts as just marked, so confetti is thrown. */
     const JUST_MARKED_WINDOW = 30;
 
-    /** Most dots shown for the bricks left in the tray; more are shown as a number. */
+    /** Most dots shown, with extra help, for the bricks left in the tray; beyond that only the number. */
     const MAX_DOTS = 10;
 
     #[\Override]
@@ -126,7 +126,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             'config' => json_encode($this->get_config($question, $idprefix . '-canvas') + ['locked' => $locked]),
             'audiourl' => $this->get_audio_url($qa),
             'summary' => $showcorrectness ? ($question->summarise_response($response) ?? '') : '',
-            'youngmode' => (bool) $question->youngmode,
+            'extrahelp' => (bool) $question->extrahelp,
             'canvaswidth' => (int) $question->canvaswidth,
         ];
         $output = $this->render_from_template('qtype_brickbuild/question', $context);
@@ -142,7 +142,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
                 && $qa->get_last_step()->get_timecreated() >= time() - self::JUST_MARKED_WINDOW
         ) {
             $this->page->requires->js_call_amd('qtype_brickbuild/confetti', 'init');
-            if ($question->youngmode) {
+            if ($question->extrahelp) {
                 $this->page->requires->js_call_amd('qtype_brickbuild/sound', 'play', ['right']);
             }
         }
@@ -465,11 +465,9 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
                 $item['left'] = max(0, $type->quantity - ($used[$typeno] ?? 0));
                 $item['label'] = get_string('traybrick', 'qtype_brickbuild', (object) ['brick' => $label, 'left' => $item['left']]);
                 $item['noneleft'] = $item['left'] === 0;
-                // Dots a child can count; a number when there are too many to count.
-                if ($item['left'] <= self::MAX_DOTS) {
+                // With extra help, dots a child can count beside the number, when there are few enough.
+                if ($question->extrahelp && $item['left'] <= self::MAX_DOTS) {
                     $item['dots'] = array_fill(0, $item['left'], ['dot' => true]);
-                } else {
-                    $item['number'] = $item['left'];
                 }
             }
             $tray[] = $item;
@@ -501,7 +499,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
         return [
             'canvaswidth' => (int) $question->canvaswidth,
             'canvasheight' => (int) $question->canvasheight,
-            'youngmode' => (bool) $question->youngmode,
+            'extrahelp' => (bool) $question->extrahelp,
             'gravity' => (bool) $question->gravity,
             'cellwidth' => bricks::CELL_WIDTH,
             'cellheight' => bricks::CELL_HEIGHT,

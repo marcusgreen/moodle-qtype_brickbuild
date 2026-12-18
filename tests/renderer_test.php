@@ -170,14 +170,19 @@ final class renderer_test extends \advanced_testcase {
         return $quba->render_question($slot, new \question_display_options());
     }
 
-    public function test_tray_shows_dots_for_bricks_left(): void {
+    public function test_tray_shows_how_many_are_left(): void {
         $html = $this->render('0:0,0;1:0,1');
-        // The blue brick: 2 in the tray, 1 used, so 1 dot. Unlimited types have none.
-        $count = '~brickbuild-tray-brick[^"]*" data-type="%d".*?data-region="count"[^>]*>(.*?)</span>\s*</button>~s';
+        $count = '~brickbuild-tray-brick[^"]*" data-type="%d".*?data-region="count"[^>]*>(.*?)</button>~s';
+        // The blue brick: 2 in the tray, 1 used. Red is unlimited.
         preg_match(sprintf($count, 1), $html, $blue);
-        $this->assertSame(1, substr_count($blue[1], 'brickbuild-dot'));
+        $this->assertStringContainsString('>×1<', $blue[1]);
         preg_match(sprintf($count, 0), $html, $red);
-        $this->assertSame(0, substr_count($red[1], 'brickbuild-dot'));
+        $this->assertStringContainsString('>∞<', $red[1]);
+        // Dots only with extra help.
+        $this->assertStringNotContainsString('brickbuild-dot"', $html);
+        $html = $this->render('0:0,0;1:0,1', false, ['extrahelp' => true]);
+        preg_match(sprintf($count, 1), $html, $blue);
+        $this->assertSame(1, substr_count($blue[1], 'brickbuild-dot"'));
     }
 
     public function test_guide_outlines_the_answer_on_the_canvas(): void {
@@ -249,24 +254,24 @@ final class renderer_test extends \advanced_testcase {
         $this->assertStringNotContainsString('brickbuild-next', $html);
     }
 
-    public function test_young_mode_has_bin_show_me_and_mute(): void {
-        $html = $this->render('', false, ['youngmode' => true]);
-        $this->assertStringContainsString('class="brickbuild-question brickbuild-young"', $html);
+    public function test_extra_help_has_bin_show_me_and_mute(): void {
+        $html = $this->render('', false, ['extrahelp' => true]);
+        $this->assertStringContainsString('class="brickbuild-question brickbuild-extrahelp"', $html);
         $this->assertStringContainsString('data-region="bin"', $html);
         $this->assertStringContainsString('data-action="showme"', $html);
         $this->assertStringContainsString('data-action="mute"', $html);
         // The written help is only for screen readers.
         $this->assertStringContainsString('class="brickbuild-help visually-hidden"', $html);
-        $this->assertStringContainsString('&quot;youngmode&quot;:true', $html);
+        $this->assertStringContainsString('&quot;extrahelp&quot;:true', $html);
         $this->assertStringContainsString('--brickbuild-cols: 12', $html);
     }
 
-    public function test_no_young_mode_parts_otherwise(): void {
+    public function test_no_extra_help_parts_otherwise(): void {
         $html = $this->render('');
         $this->assertStringContainsString('class="brickbuild-question"', $html);
         $this->assertStringNotContainsString('data-region="bin"', $html);
         $this->assertStringNotContainsString('data-action="showme"', $html);
         $this->assertStringContainsString('class="brickbuild-help"', $html);
-        $this->assertStringContainsString('&quot;youngmode&quot;:false', $html);
+        $this->assertStringContainsString('&quot;extrahelp&quot;:false', $html);
     }
 }

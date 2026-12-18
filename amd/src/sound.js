@@ -16,11 +16,12 @@
  */
 
 /**
- * Short sounds for young learners, made with the Web Audio API, so there are
+ * Short sounds for questions with extra help, made with the Web Audio API, so there are
  * no sound files: a click when a brick lands, a pop when one is taken away, a
  * low note when a brick cannot go somewhere, and a tune when the model is right.
  *
- * Muting is remembered in the browser. Browsers only allow sound after the
+ * Muting is remembered in local storage, which Moodle empties at each login (and on
+ * every page when JavaScript caching is off). Browsers only allow sound after the
  * user has done something on the page, so a sound may stay silent until then.
  *
  * @module     qtype_brickbuild/sound

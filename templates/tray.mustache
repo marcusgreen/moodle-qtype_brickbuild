@@ -22,9 +22,9 @@
 
     Context variables required for this template:
     * id - prefix for ids, unique on the page.
-    * youngmode - whether to show the bin, the show-me and mute buttons, and hide the written help.
+    * extrahelp - whether to show the bin, the show-me and mute buttons, and hide the written help.
     * tray - typeno, symbol, viewbox, svgwidth, label, unlimited, left, noneleft for each brick type, and
-      dots (one per brick left, when there are few enough to count) or number (when there are more).
+      and with extra help dots (one per brick left, when there are few enough to count).
 
     Example context (json):
     {
@@ -39,17 +39,17 @@
     <button type="button" class="brickbuild-tray-brick btn btn-light" data-type="{{typeno}}" aria-label="{{label}}"
             aria-pressed="false" title="{{label}}" disabled{{#noneleft}} data-noneleft="1"{{/noneleft}}>
         <svg viewBox="{{viewbox}}" width="{{svgwidth}}" aria-hidden="true" focusable="false"><use href="#{{symbol}}"/></svg>
-        <span class="brickbuild-tray-count" data-region="count" aria-hidden="true">{{#dots}}<span class="brickbuild-dot"></span>{{/dots}}{{#number}}×{{number}}{{/number}}</span>
+        <span class="brickbuild-tray-count" data-region="count" aria-hidden="true"><span class="brickbuild-tray-number" data-region="number">{{#unlimited}}∞{{/unlimited}}{{^unlimited}}×{{left}}{{/unlimited}}</span>{{#dots.0}}<span class="brickbuild-dots">{{#dots}}<span class="brickbuild-dot"></span>{{/dots}}</span>{{/dots.0}}</span>
     </button>
     {{/tray}}
-    {{#youngmode}}
+    {{#extrahelp}}
     <button type="button" class="brickbuild-bin btn btn-light" data-region="bin" data-action="bin" disabled
             aria-label="{{#str}} bin, qtype_brickbuild {{/str}}" title="{{#str}} bin, qtype_brickbuild {{/str}}">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/>
         </svg>
     </button>
-    {{/youngmode}}
+    {{/extrahelp}}
 </div>
 <div class="brickbuild-controls" data-region="controls" hidden>
     <button type="button" class="btn btn-secondary brickbuild-icon-button" data-action="undo" disabled>
@@ -58,7 +58,7 @@
     <button type="button" class="btn btn-secondary brickbuild-icon-button" data-action="clear" disabled>
         <span class="brickbuild-icon" aria-hidden="true">✖</span> {{#str}} clear, qtype_brickbuild {{/str}}
     </button>
-    {{#youngmode}}
+    {{#extrahelp}}
     <button type="button" class="btn btn-secondary brickbuild-icon-button" data-action="showme"
             aria-label="{{#str}} showme, qtype_brickbuild {{/str}}" title="{{#str}} showme, qtype_brickbuild {{/str}}">
         <span class="brickbuild-icon" aria-hidden="true">?</span>
@@ -72,8 +72,8 @@
             <path d="M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/>
         </svg>
     </button>
-    {{/youngmode}}
-    <span class="brickbuild-help{{#youngmode}} visually-hidden{{/youngmode}}">{{#str}} placehelp, qtype_brickbuild {{/str}}</span>
+    {{/extrahelp}}
+    <span class="brickbuild-help{{#extrahelp}} visually-hidden{{/extrahelp}}">{{#str}} placehelp, qtype_brickbuild {{/str}}</span>
 </div>
 <p id="{{id}}-keyhelp" class="visually-hidden">{{#str}} keyhelp, qtype_brickbuild {{/str}}</p>
 <div class="visually-hidden" aria-live="polite" data-region="announce"></div>

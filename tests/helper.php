@@ -98,7 +98,7 @@ class qtype_brickbuild_test_helper extends question_test_helper {
         $fromform->hintclearwrong = [0, 1];
         $fromform->hintlockcorrect = [0, 1];
         $fromform->hintshownext = [1, 1];
-        $fromform->youngmode = 0;
+        $fromform->extrahelp = 0;
         $fromform->guide = qtype_brickbuild_question::GUIDE_NONE;
         test_question_maker::set_standard_combined_feedback_form_data($fromform);
         return $fromform;

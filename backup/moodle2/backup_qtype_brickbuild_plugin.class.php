@@ -45,7 +45,7 @@ class backup_qtype_brickbuild_plugin extends backup_qtype_plugin {
         // matches the data from get_question_options().
         $options = new backup_nested_element('brickbuild', ['id'], [
             'canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid',
-            'gradingmode', 'checkpartial', 'imagesource', 'imagealt', 'answermodel', 'youngmode', 'guide',
+            'gradingmode', 'checkpartial', 'imagesource', 'imagealt', 'answermodel', 'extrahelp', 'guide',
             'correctfeedback', 'correctfeedbackformat',
             'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
             'incorrectfeedback', 'incorrectfeedbackformat',

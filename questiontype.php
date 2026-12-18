@@ -88,7 +88,7 @@ class qtype_brickbuild extends question_type {
             'imagesource',
             'imagealt',
             'answermodel',
-            'youngmode',
+            'extrahelp',
             'guide',
         ];
     }
@@ -328,7 +328,7 @@ class qtype_brickbuild extends question_type {
     public function save_question_options($formdata) {
         global $DB;
 
-        foreach (['gravity', 'showgrid', 'checkpartial', 'youngmode'] as $field) {
+        foreach (['gravity', 'showgrid', 'checkpartial', 'extrahelp'] as $field) {
             if (isset($formdata->$field)) {
                 $formdata->$field = empty($formdata->$field) ? 0 : 1;
             }
@@ -406,7 +406,7 @@ class qtype_brickbuild extends question_type {
         $question->gravity = (bool) $question->gravity;
         $question->showgrid = (bool) $question->showgrid;
         $question->checkpartial = (bool) $question->checkpartial;
-        $question->youngmode = (bool) $question->youngmode;
+        $question->extrahelp = (bool) $question->extrahelp;
         $question->guide = (int) $question->guide;
         $question->bricks = self::normalise_bricks($questiondata->options->bricks ?? []);
         $this->initialise_combined_feedback($question, $questiondata, true);
@@ -495,7 +495,7 @@ class qtype_brickbuild extends question_type {
             'checkpartial' => 0,
             'imagesource' => qtype_brickbuild_question::IMAGE_DRAWN,
             'answermodel' => '',
-            'youngmode' => 0,
+            'extrahelp' => 0,
             'guide' => qtype_brickbuild_question::GUIDE_NONE,
         ];
         foreach ($defaults as $field => $default) {
@@ -538,7 +538,7 @@ class qtype_brickbuild extends question_type {
         $options = $question->options;
         $output = '';
         $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
-            'imagesource', 'answermodel', 'youngmode', 'guide'];
+            'imagesource', 'answermodel', 'extrahelp', 'guide'];
         foreach ($fields as $field) {
             $output .= "    <{$field}>" . s($options->$field) . "</{$field}>\n";
         }

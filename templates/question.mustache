@@ -34,7 +34,7 @@
     * fieldname, value - the hidden field holding the model.
     * config - JSON for the builder JavaScript.
     * summary - what the model has, in review.
-    * youngmode - whether the question is set up for young learners who cannot read yet.
+    * extrahelp - whether the question gives extra help with building.
     * canvaswidth - the width of the canvas in studs, for the smallest size it may shrink to.
 
     Example context (json):
@@ -53,11 +53,11 @@
         "value": "",
         "config": "{}",
         "summary": "",
-        "youngmode": false,
+        "extrahelp": false,
         "canvaswidth": 12
     }
 }}
-<div class="brickbuild-question{{#youngmode}} brickbuild-young{{/youngmode}}" id="{{id}}" data-config="{{config}}">
+<div class="brickbuild-question{{#extrahelp}} brickbuild-extrahelp{{/extrahelp}}" id="{{id}}" data-config="{{config}}">
     <div class="brickbuild-qtext">
         {{#audiourl}}
         <div class="brickbuild-audio" data-region="audio">
