@@ -279,14 +279,27 @@
     gap: 0.75rem;
 }
 
-.brickbuild-audio-play {
+/* More specific than Moodle's .btn, which comes later in the theme CSS. */
+.brickbuild-question .btn.brickbuild-audio-play {
+    --bs-btn-bg: #0f6cbf;
+    --bs-btn-color: #fff;
+    --bs-btn-hover-bg: #0c5699;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: #0a4a83;
+    --bs-btn-active-color: #fff;
     flex: none;
     width: 3.5rem;
     height: 3.5rem;
     padding: 0.6rem;
     border-radius: 50%;
-    background: #0f6cbf;
-    color: #fff;
+    background-color: var(--bs-btn-bg);
+    color: var(--bs-btn-color);
+}
+
+.brickbuild-question .btn.brickbuild-audio-play:hover,
+.brickbuild-question .btn.brickbuild-audio-play:focus-visible {
+    background-color: var(--bs-btn-hover-bg);
+    color: var(--bs-btn-hover-color);
 }
 
 .brickbuild-audio-play svg {
@@ -297,6 +310,31 @@
 
 .brickbuild-audio-play.brickbuild-audio-playing {
     box-shadow: 0 0 0 0.4rem rgba(15, 108, 191, 0.3);
+}
+
+/* While the question audio plays, its sound waves pulse. */
+.brickbuild-audio-playing .brickbuild-wave {
+    animation: brickbuild-wave 1s ease-in-out infinite;
+}
+
+.brickbuild-audio-playing .brickbuild-wave-2 {
+    animation-delay: 0.25s;
+}
+
+@keyframes brickbuild-wave {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brickbuild-audio-playing .brickbuild-wave {
+        animation: none;
+    }
 }
 
 .brickbuild-icon-button .brickbuild-icon {
