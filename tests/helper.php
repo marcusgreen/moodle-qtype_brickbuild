@@ -42,6 +42,25 @@ class qtype_brickbuild_test_helper extends question_test_helper {
     }
 
     /**
+     * Put the fixture picture into a new draft area of the current user.
+     *
+     * @return int the draft item id.
+     */
+    public static function make_draft_picture(): int {
+        global $CFG, $USER;
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_pathname([
+            'contextid' => context_user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => 'picture.jpg',
+        ], $CFG->dirroot . '/question/type/brickbuild/tests/fixtures/picture.jpg');
+        return $draftitemid;
+    }
+
+    /**
      * Form data for a small tower, as from the edit form. Used by the question
      * generator, e.g. the Behat step "the following questions exist" with
      * template "tower".
@@ -64,6 +83,12 @@ class qtype_brickbuild_test_helper extends question_test_helper {
         $fromform->imagesource = qtype_brickbuild_question::IMAGE_DRAWN;
         $fromform->imagealt = 'A tower of three bricks';
         $fromform->answermodel = '0:0,0;1:0,1;0:0,2';
+        $fromform->bricks = [];
+        foreach (self::make_brick_types() as $typeno => $type) {
+            foreach (qtype_brickbuild::BRICK_FIELDS as $field) {
+                $fromform->bricks[$typeno][$field] = $type->$field;
+            }
+        }
         $fromform->penalty = 0.3333333;
         $fromform->hint = [
             ['text' => 'First hint', 'format' => FORMAT_HTML],

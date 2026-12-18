@@ -4,7 +4,7 @@
 
 A Moodle question type where students look at a picture of a model made of building bricks, and build the same model by dragging bricks from a tray onto a baseplate. The bricks in the tray (shape, size, colour and how many) are set up in each question.
 
-> **Status:** in development (phase 1 of [PLAN.md](PLAN.md)). The question installs and saves its options, but students cannot build a model yet.
+> **Status:** in development (phase 3 of [PLAN.md](PLAN.md) is done). Teachers can set up questions, and models are marked on the server, but students cannot build a model on the page yet.
 
 ## Requirements
 

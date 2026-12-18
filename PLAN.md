@@ -364,8 +364,10 @@ bundled builder JS in `mobile/`.
    (two tables), lang, privacy, stubs, icon. Installs cleanly.
 2. **Model + grading** – `model.php`, `bricks.php` (geometry, no drawing yet),
    question.php grading, response analysis. PHPUnit. Testable with no UI. *Done.*
-3. **Edit form + storage** – brick type repeat group, canvas options, picture, hidden
-   `answermodel` (typed in as text at first), save/load, XML, backup.
+3. **Edit form + storage** *(done)* – brick type repeat group, canvas options,
+   picture, `answermodel` typed in as text for now, save/load, XML, backup. The typeno
+   of a brick type is its row number in the form, so emptying a row (shape *None*)
+   does not renumber the others.
 4. **Rendering** – SVG paths in `bricks.php`, SVG symbols, model template, picture drawn from model, tray, review
    marks.
 5. **Builder JS** – drag, gravity, keyboard, hidden input, undo/clear, live region;

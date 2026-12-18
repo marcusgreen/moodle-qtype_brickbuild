@@ -6,3 +6,5 @@
 - Brick shapes (brick, plate, slopes, arch, round top, window) with their sizes, and ten named colours.
 - Marking: a model is checked on the server (known types, on the canvas, no overlaps, no more than the tray holds, resting on something when gravity is on), then each brick is matched with the answer, in the exact place or moved to fit. Partial credit counts extra bricks against the student; all or nothing; countback. Hints can clear wrong bricks, and anything left floating.
 - Response analysis for each brick of the answer.
+- Question form: brick types (shape, width, height, colour, number in the tray), canvas size, gravity, position, grid lines, the answer model (typed in for now), the picture (drawn from the model, or uploaded with `local_imageeditor` at up to 1200 pixels), its description (made from the model if left empty), grading and checking unfinished models. The form checks brick types and the answer model.
+- Moodle XML import and export, and backup and restore, including the brick types and the picture.

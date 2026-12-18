@@ -45,6 +45,32 @@ class qtype_brickbuild extends question_type {
     /** Table holding the brick types of each question. */
     const BRICKS_TABLE = 'qtype_brickbuild_bricks';
 
+    /** Narrowest canvas, in studs. */
+    const MIN_CANVAS_WIDTH = 6;
+    /** Widest canvas, in studs. */
+    const MAX_CANVAS_WIDTH = 24;
+    /** Default canvas width. */
+    const DEFAULT_CANVAS_WIDTH = 12;
+    /** Lowest canvas, in rows. */
+    const MIN_CANVAS_HEIGHT = 4;
+    /** Highest canvas, in rows. */
+    const MAX_CANVAS_HEIGHT = 16;
+    /** Default canvas height. */
+    const DEFAULT_CANVAS_HEIGHT = 8;
+    /** Most brick types a question can have. */
+    const MAX_BRICK_TYPES = 20;
+
+    /** @var array the brick types a new question starts with: [shape, width, height, colour, quantity]. */
+    const STARTER_BRICKS = [
+        ['brick', 2, 1, 'red', 0],
+        ['brick', 4, 1, 'blue', 0],
+        ['brick', 2, 1, 'yellow', 0],
+        ['slopeleft', 2, 1, 'green', 0],
+    ];
+
+    /** The fields of a brick type, as in the form and the bricks table. */
+    const BRICK_FIELDS = ['shape', 'width', 'height', 'colour', 'quantity'];
+
     #[\Override]
     public function extra_question_fields() {
         return [
@@ -60,6 +86,109 @@ class qtype_brickbuild extends question_type {
             'imagealt',
             'answermodel',
         ];
+    }
+
+    /**
+     * The choices for the canvas width.
+     *
+     * @return array studs => studs.
+     */
+    public static function get_canvas_width_options(): array {
+        $range = range(self::MIN_CANVAS_WIDTH, self::MAX_CANVAS_WIDTH);
+        return array_combine($range, $range);
+    }
+
+    /**
+     * The choices for the canvas height.
+     *
+     * @return array rows => rows.
+     */
+    public static function get_canvas_height_options(): array {
+        $range = range(self::MIN_CANVAS_HEIGHT, self::MAX_CANVAS_HEIGHT);
+        return array_combine($range, $range);
+    }
+
+    /**
+     * The choices for where the model must be.
+     *
+     * @return array mode => name.
+     */
+    public static function get_position_mode_options(): array {
+        return [
+            qtype_brickbuild_question::POSITION_ANYWHERE => get_string('positionanywhere', 'qtype_brickbuild'),
+            qtype_brickbuild_question::POSITION_EXACT => get_string('positionexact', 'qtype_brickbuild'),
+        ];
+    }
+
+    /**
+     * The choices for the grading mode.
+     *
+     * @return array mode => name.
+     */
+    public static function get_grading_mode_options(): array {
+        return [
+            qtype_brickbuild_question::GRADING_PARTIAL => get_string('gradingpartial', 'qtype_brickbuild'),
+            qtype_brickbuild_question::GRADING_ALL_OR_NOTHING => get_string('gradingallornothing', 'qtype_brickbuild'),
+        ];
+    }
+
+    /**
+     * The choices for where the picture comes from.
+     *
+     * @return array source => name.
+     */
+    public static function get_image_source_options(): array {
+        return [
+            qtype_brickbuild_question::IMAGE_DRAWN => get_string('imagedrawn', 'qtype_brickbuild'),
+            qtype_brickbuild_question::IMAGE_UPLOADED => get_string('imageuploaded', 'qtype_brickbuild'),
+        ];
+    }
+
+    /**
+     * The brick types in form data, as records keyed by typeno. Rows without
+     * a shape are not used. The typeno is the row number, so the answer model
+     * keeps working when a row above is emptied.
+     *
+     * @param array $rows row number => [shape, width, height, colour, quantity], as from the form.
+     * @return \stdClass[] typeno => brick type.
+     */
+    public static function bricks_from_form(array $rows): array {
+        $types = [];
+        foreach ($rows as $typeno => $row) {
+            $row = (array) $row;
+            if (trim((string) ($row['shape'] ?? '')) === '') {
+                continue;
+            }
+            $type = (object) ['typeno' => (int) $typeno];
+            foreach (self::BRICK_FIELDS as $field) {
+                $type->$field = $row[$field] ?? '';
+            }
+            $types[(int) $typeno] = $type;
+        }
+        return self::normalise_bricks($types);
+    }
+
+    /**
+     * A description of a model for the picture, e.g. "A model of 3 bricks: ...".
+     *
+     * @param \qtype_brickbuild\model $model
+     * @param \stdClass[] $types typeno => brick type.
+     * @return string
+     */
+    public static function describe_model(\qtype_brickbuild\model $model, array $types): string {
+        $parts = [];
+        foreach ($model->count_by_type() as $typeno => $count) {
+            if (isset($types[$typeno])) {
+                $parts[] = get_string('summarisetype', 'qtype_brickbuild', (object) [
+                    'count' => $count,
+                    'brick' => \qtype_brickbuild\bricks::get_label($types[$typeno]),
+                ]);
+            }
+        }
+        return get_string('imagealtdrawn', 'qtype_brickbuild', (object) [
+            'count' => $model->count(),
+            'bricks' => implode('; ', $parts),
+        ]);
     }
 
     /**
@@ -115,13 +244,41 @@ class qtype_brickbuild extends question_type {
             }
         }
 
+        $types = self::bricks_from_form($formdata->bricks ?? []);
+        $model = \qtype_brickbuild\model::parse($formdata->answermodel ?? '');
+        $formdata->answermodel = $model->to_string();
+        $uploaded = ($formdata->imagesource ?? null) == qtype_brickbuild_question::IMAGE_UPLOADED;
+        if (!$uploaded && trim($formdata->imagealt ?? '') === '') {
+            $formdata->imagealt = self::describe_model($model, $types);
+        }
+
         parent::save_question_options($formdata);
 
         $options = $DB->get_record('qtype_brickbuild_options', ['questionid' => $formdata->id], '*', MUST_EXIST);
         $options = $this->save_combined_feedback_helper($options, $formdata, $formdata->context, true);
         $DB->update_record('qtype_brickbuild_options', $options);
 
+        $DB->delete_records(self::BRICKS_TABLE, ['questionid' => $formdata->id]);
+        foreach ($types as $type) {
+            $type->questionid = $formdata->id;
+            $DB->insert_record(self::BRICKS_TABLE, $type);
+        }
+
         $this->save_hints($formdata, true);
+
+        if (!$uploaded) {
+            // A drawn picture needs no file; drop any left from an earlier upload.
+            get_file_storage()->delete_area_files($formdata->context->id, 'qtype_brickbuild', self::FILEAREA_IMAGE, $formdata->id);
+        } else if (isset($formdata->brickimage)) {
+            file_save_draft_area_files(
+                $formdata->brickimage,
+                $formdata->context->id,
+                'qtype_brickbuild',
+                self::FILEAREA_IMAGE,
+                $formdata->id,
+                self::image_file_options()
+            );
+        }
     }
 
     #[\Override]
@@ -198,5 +355,94 @@ class qtype_brickbuild extends question_type {
             ];
         }
         return $responses;
+    }
+
+    /**
+     * Import a brickbuild question from Moodle XML.
+     *
+     * Returns the same data as the edit form, with the picture in a draft
+     * area, so save_question_options() saves it.
+     *
+     * @param array $data the question XML, as parsed by xmlize().
+     * @param stdClass $question not used.
+     * @param qformat_xml $format the importer.
+     * @param mixed $extra not used.
+     * @return stdClass|false the question data, or false if this is not a brickbuild question.
+     */
+    public function import_from_xml($data, $question, qformat_xml $format, $extra = null) {
+        if (!isset($data['@']['type']) || $data['@']['type'] != $this->name()) {
+            return false;
+        }
+        $question = $format->import_headers($data);
+        $question->qtype = $this->name();
+
+        $defaults = [
+            'canvaswidth' => self::DEFAULT_CANVAS_WIDTH,
+            'canvasheight' => self::DEFAULT_CANVAS_HEIGHT,
+            'gravity' => 1,
+            'positionmode' => qtype_brickbuild_question::POSITION_ANYWHERE,
+            'showgrid' => 0,
+            'gradingmode' => qtype_brickbuild_question::GRADING_PARTIAL,
+            'checkpartial' => 0,
+            'imagesource' => qtype_brickbuild_question::IMAGE_DRAWN,
+            'answermodel' => '',
+        ];
+        foreach ($defaults as $field => $default) {
+            $question->$field = $format->getpath($data, ['#', $field, 0, '#'], $default);
+        }
+        $question->imagealt = $format->getpath($data, ['#', 'imagealt', 0, '#', 'text', 0, '#'], '', true);
+
+        $question->bricks = [];
+        foreach ($format->getpath($data, ['#', 'brick'], []) as $brickxml) {
+            $typeno = (int) $format->getpath($brickxml, ['#', 'typeno', 0, '#'], count($question->bricks));
+            foreach (self::BRICK_FIELDS as $field) {
+                $question->bricks[$typeno][$field] = $format->getpath($brickxml, ['#', $field, 0, '#'], '');
+            }
+        }
+
+        $filexml = $format->getpath($data, ['#', 'brickimage', 0, '#', 'file'], []);
+        if ($filexml) {
+            $question->brickimage = $format->import_files_as_draft($filexml);
+        }
+
+        $format->import_combined_feedback($question, $data, true);
+        $format->import_hints($question, $data, true, false, $format->get_format($question->questiontextformat));
+
+        return $question;
+    }
+
+    /**
+     * Export a brickbuild question to Moodle XML, including its brick types and picture.
+     *
+     * @param stdClass $question the question data.
+     * @param qformat_xml $format the exporter.
+     * @param mixed $extra not used.
+     * @return string the XML for the question type specific part.
+     */
+    public function export_to_xml($question, qformat_xml $format, $extra = null) {
+        $options = $question->options;
+        $output = '';
+        $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
+            'imagesource', 'answermodel'];
+        foreach ($fields as $field) {
+            $output .= "    <{$field}>" . s($options->$field) . "</{$field}>\n";
+        }
+        $output .= "    <imagealt>\n" . $format->writetext($options->imagealt ?? '', 3) . "    </imagealt>\n";
+
+        foreach ($options->bricks ?? [] as $brick) {
+            $output .= "    <brick>\n      <typeno>" . (int) $brick->typeno . "</typeno>\n";
+            foreach (self::BRICK_FIELDS as $field) {
+                $output .= "      <{$field}>" . s($brick->$field) . "</{$field}>\n";
+            }
+            $output .= "    </brick>\n";
+        }
+
+        $files = get_file_storage()->get_area_files($question->contextid, 'qtype_brickbuild', self::FILEAREA_IMAGE, $question->id);
+        if ($image = $format->write_files($files)) {
+            $output .= "    <brickimage>\n      {$image}    </brickimage>\n";
+        }
+
+        $output .= $format->write_combined_feedback($options, $question->id, $question->contextid);
+        return $output;
     }
 }

@@ -20,6 +20,7 @@ defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
 require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/format/xml/format.php');
 require_once($CFG->dirroot . '/question/type/brickbuild/tests/helper.php');
 
 /**
@@ -34,12 +35,63 @@ final class questiontype_test extends \advanced_testcase {
     /**
      * Create a tower question.
      *
-     * @return \stdClass the question.
+     * @param array $overrides form data to change.
+     * @return array the question and its category.
      */
-    protected function create_question(): \stdClass {
+    protected function create_question(array $overrides = []): array {
         $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
         $category = $generator->create_question_category();
-        return $generator->create_question('brickbuild', 'tower', ['category' => $category->id]);
+        $question = $generator->create_question('brickbuild', 'tower', ['category' => $category->id] + $overrides);
+        return [$question, $category];
+    }
+
+    /**
+     * Save the tower form data again over a question, with changes.
+     *
+     * @param \stdClass $question
+     * @param \stdClass $category
+     * @param array $overrides form data to change.
+     */
+    protected function save_again(\stdClass $question, \stdClass $category, array $overrides): void {
+        $formdata = (new \qtype_brickbuild_test_helper())->get_brickbuild_question_form_data_tower();
+        foreach ($overrides as $field => $value) {
+            $formdata->$field = $value;
+        }
+        $formdata->id = $question->id;
+        $formdata->context = \context::instance_by_id($category->contextid);
+        \question_bank::get_qtype('brickbuild')->save_question_options($formdata);
+        \question_bank::notify_question_edited($question->id);
+    }
+
+    /**
+     * The names of the files in the picture file area.
+     *
+     * @param int $contextid
+     * @param int $questionid
+     * @return string[]
+     */
+    protected function get_picture_names(int $contextid, int $questionid): array {
+        $files = get_file_storage()->get_area_files(
+            $contextid,
+            'qtype_brickbuild',
+            \qtype_brickbuild::FILEAREA_IMAGE,
+            $questionid,
+            'id',
+            false
+        );
+        return array_values(array_map(fn($file) => $file->get_filename(), $files));
+    }
+
+    /**
+     * Export a question to Moodle XML.
+     *
+     * @param int $questionid
+     * @return string the XML for the question, inside <quiz>.
+     */
+    protected function export_question(int $questionid): string {
+        $questiondata = \question_bank::load_question_data($questionid);
+        $exporter = new \qformat_xml();
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<quiz>\n" . $exporter->writequestion($questiondata) . "</quiz>\n";
     }
 
     public function test_name(): void {
@@ -55,57 +107,173 @@ final class questiontype_test extends \advanced_testcase {
     public function test_save_and_load(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        $question = $this->create_question();
+        [$question] = $this->create_question(['answermodel' => ' 0:0,2;1:0,1; 0:0,0', 'canvaswidth' => 16]);
 
         $data = \question_bank::load_question_data($question->id);
         $this->assertSame('brickbuild', $data->qtype);
-        $this->assertEquals(12, $data->options->canvaswidth);
+        $this->assertEquals(16, $data->options->canvaswidth);
         $this->assertEquals(8, $data->options->canvasheight);
         $this->assertEquals(1, $data->options->gravity);
         $this->assertEquals(\qtype_brickbuild_question::POSITION_ANYWHERE, $data->options->positionmode);
         $this->assertSame('A tower of three bricks', $data->options->imagealt);
+        // Stored in canonical order.
         $this->assertSame('0:0,0;1:0,1;0:0,2', $data->options->answermodel);
-        $this->assertSame([], $data->options->bricks);
+        $this->assertSame([0, 1, 2, 3, 4], array_keys($data->options->bricks));
+        $this->assertSame('slopeleft', $data->options->bricks[2]->shape);
+        $this->assertEquals(2, $data->options->bricks[1]->quantity);
+        $this->assertSame(\test_question_maker::STANDARD_OVERALL_CORRECT_FEEDBACK, $data->options->correctfeedback);
         $this->assertCount(2, $data->hints);
 
         $definition = \question_bank::load_question($question->id);
         $this->assertInstanceOf(\qtype_brickbuild_question::class, $definition);
         $this->assertTrue($definition->gravity);
-        $this->assertFalse($definition->checkpartial);
-        $this->assertSame('0:0,0;1:0,1;0:0,2', $definition->answermodel);
+        $this->assertSame(4, $definition->bricks[1]->width);
+        $this->assertEquals([1.0, \question_state::$gradedright], $definition->grade_response($definition->get_correct_response()));
     }
 
-    public function test_load_brick_types(): void {
-        global $DB;
+    public function test_empty_brick_row_is_not_saved_and_typenos_are_kept(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        $question = $this->create_question();
-        foreach ([1 => 'blue', 0 => 'red'] as $typeno => $colour) {
-            $DB->insert_record(\qtype_brickbuild::BRICKS_TABLE, (object) [
-                'questionid' => $question->id, 'typeno' => $typeno, 'shape' => 'brick',
-                'width' => 2, 'height' => 1, 'colour' => $colour, 'quantity' => 0,
-            ]);
-        }
+        $formdata = (new \qtype_brickbuild_test_helper())->get_brickbuild_question_form_data_tower();
+        $bricks = $formdata->bricks;
+        $bricks[2]['shape'] = '';
+        [$question] = $this->create_question(['bricks' => $bricks]);
 
         $data = \question_bank::load_question_data($question->id);
-        $this->assertSame([0, 1], array_keys($data->options->bricks));
-        $this->assertSame('red', $data->options->bricks[0]->colour);
-        $this->assertSame('blue', \question_bank::load_question($question->id)->bricks[1]->colour);
+        $this->assertSame([0, 1, 3, 4], array_keys($data->options->bricks));
+        $this->assertSame('arch', $data->options->bricks[3]->shape);
     }
 
-    public function test_delete_question_removes_options_and_bricks(): void {
+    public function test_save_again_replaces_brick_types(): void {
         global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
-        $question = $this->create_question();
-        $DB->insert_record(\qtype_brickbuild::BRICKS_TABLE, (object) [
-            'questionid' => $question->id, 'typeno' => 0, 'shape' => 'brick',
-            'width' => 2, 'height' => 1, 'colour' => 'red', 'quantity' => 0,
+        [$question, $category] = $this->create_question();
+
+        $this->save_again($question, $category, ['bricks' => [
+            0 => ['shape' => 'brick', 'width' => 2, 'height' => 1, 'colour' => 'red', 'quantity' => 0],
+            1 => ['shape' => 'plate', 'width' => 4, 'height' => 1, 'colour' => 'pink', 'quantity' => 3],
+        ]]);
+
+        $this->assertEquals(2, $DB->count_records(\qtype_brickbuild::BRICKS_TABLE, ['questionid' => $question->id]));
+        $data = \question_bank::load_question_data($question->id);
+        $this->assertSame('pink', $data->options->bricks[1]->colour);
+        $this->assertEquals(1, $DB->count_records('qtype_brickbuild_options', ['questionid' => $question->id]));
+    }
+
+    public function test_description_made_for_a_drawn_picture(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question] = $this->create_question(['imagealt' => '']);
+        $this->assertSame(
+            'A model of 3 bricks: 2 × red brick, 2 wide; 1 × blue brick, 4 wide',
+            \question_bank::load_question_data($question->id)->options->imagealt
+        );
+    }
+
+    public function test_uploaded_picture_saved_and_removed_when_drawn(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question, $category] = $this->create_question([
+            'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
+            'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
+        ]);
+        $this->assertSame(['picture.jpg'], $this->get_picture_names($category->contextid, $question->id));
+
+        $this->save_again($question, $category, ['imagesource' => \qtype_brickbuild_question::IMAGE_DRAWN]);
+        $this->assertSame([], $this->get_picture_names($category->contextid, $question->id));
+    }
+
+    public function test_move_files(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question, $category] = $this->create_question([
+            'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
+            'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
+        ]);
+        $newcategory = $this->getDataGenerator()->get_plugin_generator('core_question')->create_question_category();
+
+        \question_bank::get_qtype('brickbuild')->move_files($question->id, $category->contextid, $newcategory->contextid);
+        $this->assertSame([], $this->get_picture_names($category->contextid, $question->id));
+        $this->assertSame(['picture.jpg'], $this->get_picture_names($newcategory->contextid, $question->id));
+    }
+
+    public function test_delete_question_removes_options_bricks_and_files(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question, $category] = $this->create_question([
+            'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
+            'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
         ]);
 
         question_delete_question($question->id);
 
         $this->assertFalse($DB->record_exists('qtype_brickbuild_options', ['questionid' => $question->id]));
         $this->assertFalse($DB->record_exists(\qtype_brickbuild::BRICKS_TABLE, ['questionid' => $question->id]));
+        $this->assertSame([], $this->get_picture_names($category->contextid, $question->id));
+    }
+
+    public function test_get_possible_responses(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question] = $this->create_question();
+        $responses = \question_bank::get_qtype('brickbuild')->get_possible_responses(
+            \question_bank::load_question_data($question->id)
+        );
+        $this->assertCount(3, $responses);
+    }
+
+    public function test_xml_round_trip(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question] = $this->create_question([
+            'canvasheight' => 10,
+            'gradingmode' => \qtype_brickbuild_question::GRADING_ALL_OR_NOTHING,
+            'imagesource' => \qtype_brickbuild_question::IMAGE_UPLOADED,
+            'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
+        ]);
+        $xml = $this->export_question($question->id);
+        $this->assertStringContainsString('<canvasheight>10</canvasheight>', $xml);
+        $this->assertStringContainsString('<shape>slopeleft</shape>', $xml);
+        $this->assertStringContainsString('<brickimage>', $xml);
+        $xmlfile = make_request_directory() . '/question.xml';
+        file_put_contents($xmlfile, $xml);
+
+        $course = $this->getDataGenerator()->create_course();
+        $qbank = $this->getDataGenerator()->create_module('qbank', ['course' => $course->id]);
+        $context = \context_module::instance($qbank->cmid);
+        $importer = new \qformat_xml();
+        $importer->setContexts([$context]);
+        $importer->setCourse($course);
+        $importer->setCategory(question_get_default_category($context->id, true));
+        $importer->setFilename($xmlfile);
+        $importer->setRealfilename('question.xml');
+        $importer->setMatchgrades('error');
+        $importer->setStoponerror(true);
+        $importer->set_display_progress(false);
+        $this->assertTrue($importer->importprocess());
+
+        $newid = (int) $DB->get_field_sql('SELECT MAX(id) FROM {question} WHERE qtype = ?', ['brickbuild']);
+        $this->assertNotEquals($question->id, $newid);
+        $new = \question_bank::load_question_data($newid);
+        $old = \question_bank::load_question_data($question->id);
+        foreach (
+            ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
+                'imagesource', 'imagealt', 'answermodel', 'partiallycorrectfeedback', 'shownumcorrect'] as $field
+        ) {
+            $this->assertEquals($old->options->$field, $new->options->$field, $field);
+        }
+        $strip = fn($bricks) => array_map(fn($b) => array_diff_key((array) $b, ['id' => 1, 'questionid' => 1]), $bricks);
+        $this->assertEquals($strip($old->options->bricks), $strip($new->options->bricks));
+        $this->assertCount(2, $new->hints);
+        $this->assertSame(['picture.jpg'], $this->get_picture_names($context->id, $newid));
+
+        // A second export of the imported question gives the same XML, apart from the question id.
+        $this->assertEquals(
+            preg_replace('~<!-- question: \d+  -->~', '', $xml),
+            preg_replace('~<!-- question: \d+  -->~', '', $this->export_question($newid))
+        );
     }
 }
