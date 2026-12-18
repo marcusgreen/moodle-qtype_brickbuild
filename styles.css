@@ -27,6 +27,11 @@
     height: auto;
 }
 
+/* Keep the whole canvas on screen; a short wide window shrinks it, at the left. */
+.que.brickbuild .brickbuild-build .brickbuild-model {
+    max-height: 70vh;
+}
+
 /* The canvas is a play board: the same colours in light and dark themes, so bricks keep their contrast. */
 .que.brickbuild .brickbuild-canvas {
     fill: #e8eef3;
@@ -130,4 +135,12 @@
     .que.brickbuild .brickbuild-mark circle {
         stroke: CanvasText;
     }
+}
+
+/*
+ * local_imageeditor puts its own field wrapper inside the form's, so hiding the
+ * picture when it is drawn hides only the inner one. Hide the label with it.
+ */
+#fitem_id_brickimage:has(.fitem[hidden]) {
+    display: none;
 }

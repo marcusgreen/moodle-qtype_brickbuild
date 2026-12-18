@@ -171,11 +171,9 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         if (!empty($this->question->options->bricks)) {
             $rows = max(array_keys($this->question->options->bricks)) + 1;
         }
-        $repeatedoptions = [
-            'bricks[width]' => ['default' => 2],
-            'bricks[height]' => ['default' => 1],
-            'bricks[quantity]' => ['default' => 0],
-        ];
+        // No defaults here: a default set for each repeated element wins over the
+        // saved values given to set_data(). New rows start on the first option of each select.
+        $repeatedoptions = [];
         $this->repeat_elements(
             $repeated,
             $rows,

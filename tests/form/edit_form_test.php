@@ -140,7 +140,40 @@ final class edit_form_test extends \advanced_testcase {
         [$form] = $this->get_form(true);
         $html = $form->render();
         $this->assertStringContainsString('name="bricks[4][shape]', $html);
-        $this->assertMatchesRegularExpression('~name="bricks\[3\]\[shape\]".*?value="arch" selected~s', $html);
+        // Every field of each row shows what was saved, not the defaults for new rows.
+        $saved = [
+            1 => ['shape' => 'brick', 'width' => 4, 'height' => 1, 'colour' => 'blue', 'quantity' => 2],
+            3 => ['shape' => 'arch', 'width' => 3, 'height' => 1, 'colour' => 'yellow', 'quantity' => 0],
+            4 => ['shape' => 'round', 'width' => 1, 'height' => 1, 'colour' => 'white', 'quantity' => 0],
+        ];
+        foreach ($saved as $typeno => $fields) {
+            foreach ($fields as $field => $value) {
+                $this->assertSame((string) $value, $this->get_selected($html, "bricks[{$typeno}][{$field}]"), "{$typeno} {$field}");
+            }
+        }
+    }
+
+    /**
+     * The selected value of a select in some HTML.
+     *
+     * @param string $html
+     * @param string $name
+     * @return string|null
+     */
+    protected function get_selected(string $html, string $name): ?string {
+        $doc = new \DOMDocument();
+        @$doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        foreach ($doc->getElementsByTagName('select') as $select) {
+            if ($select->getAttribute('name') !== $name) {
+                continue;
+            }
+            foreach ($select->getElementsByTagName('option') as $option) {
+                if ($option->hasAttribute('selected')) {
+                    return $option->getAttribute('value');
+                }
+            }
+        }
+        return null;
     }
 
     public function test_valid_data(): void {
