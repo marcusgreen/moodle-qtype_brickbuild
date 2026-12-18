@@ -93,6 +93,16 @@ final class renderer_test extends \advanced_testcase {
         $this->assertStringNotContainsString('brickbuild-mark', $html);
     }
 
+    public function test_picture_description_is_filtered_and_escaped_once(): void {
+        $this->resetAfterTest();
+        filter_set_global_state('multilang', TEXTFILTER_ON);
+        filter_set_applies_to_strings('multilang', true);
+        $alt = '<span lang="en" class="multilang">Bricks & more</span><span lang="de" class="multilang">Steine</span>';
+        $html = $this->render('', false, ['imagealt' => $alt]);
+        $this->assertStringContainsString('aria-label="Bricks &amp; more"', $html);
+        $this->assertStringNotContainsString('Steine', $html);
+    }
+
     public function test_bricks_are_placed_from_the_bottom(): void {
         $html = $this->render('0:3,0');
         // The canvas is 8 rows of 48 below 8 units of room for studs; a brick in row 0 starts at 8 + 7 * 48.

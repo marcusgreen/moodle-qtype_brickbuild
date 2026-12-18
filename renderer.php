@@ -107,7 +107,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
                 $question,
                 $question->get_answer(),
                 $idprefix . '-picture',
-                $question->imagealt,
+                $this->get_imagealt($question),
                 false
             );
         }
@@ -117,7 +117,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             'questiontext' => $question->format_questiontext($qa),
             'readonly' => $options->readonly,
             'pictureurl' => $picture ? $picture->out(false) : '',
-            'imagealt' => $question->imagealt,
+            'imagealt' => $this->get_imagealt($question),
             'drawnpicture' => $drawnpicture,
             'canvas' => $canvas,
             'tray' => $options->readonly ? [] : $this->get_tray($question, $model, $idprefix . '-canvas'),
@@ -242,6 +242,22 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             }
         }
         return [$right, $next];
+    }
+
+    /**
+     * The description of the picture, filtered, so it can hold multilang text.
+     *
+     * Not escaped: the templates escape it.
+     *
+     * @param qtype_brickbuild_question $question
+     * @return string
+     */
+    protected function get_imagealt(qtype_brickbuild_question $question): string {
+        $context = $question->contextid ? context::instance_by_id($question->contextid, IGNORE_MISSING) : null;
+        return format_string($question->imagealt ?? '', true, [
+            'context' => $context ?: context_system::instance(),
+            'escape' => false,
+        ]);
     }
 
     /**
@@ -562,7 +578,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             $question,
             $question->get_answer(),
             $qa->get_outer_question_div_unique_id() . '-bb-answer',
-            $question->imagealt,
+            $this->get_imagealt($question),
             false
         );
         return html_writer::div(get_string('correctanswer', 'qtype_brickbuild'), 'brickbuild-correct-label')
