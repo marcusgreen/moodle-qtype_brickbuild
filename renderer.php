@@ -227,6 +227,24 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
+     * The template context for drawing one brick type on its own.
+     *
+     * @param stdClass $type the brick type.
+     * @return array for the qtype_brickbuild/swatch template.
+     */
+    public function get_swatch_context(stdClass $type): array {
+        $n = [bricks::class, 'format_number'];
+        $width = $type->width * bricks::CELL_WIDTH;
+        $height = $type->height * bricks::CELL_HEIGHT;
+        return [
+            'label' => bricks::get_label($type),
+            'viewbox' => '-2 ' . $n(-bricks::STUD_HEIGHT - 2) . ' ' . $n($width + 4) . ' ' . $n($height + bricks::STUD_HEIGHT + 4),
+            'width' => $n(($width + 4) / 2),
+            'brick' => bricks::get_symbol($type, ''),
+        ];
+    }
+
+    /**
      * The tray: a button for each brick type, with how many are left.
      *
      * @param qtype_brickbuild_question $question

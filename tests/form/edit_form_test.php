@@ -132,6 +132,9 @@ final class edit_form_test extends \advanced_testcase {
         foreach ($names as $name) {
             $this->assertStringContainsString('name="' . $name, $html, $name);
         }
+        // Places for the preview: a drawing beside each brick type, and of the answer model.
+        $this->assertSame(4, substr_count($html, 'data-region="brickbuild-swatch"'));
+        $this->assertStringContainsString('data-region="brickbuild-modelpreview"', $html);
         // A new question starts with the four starter brick types.
         $this->assertStringNotContainsString('name="bricks[4][shape]', $html);
     }

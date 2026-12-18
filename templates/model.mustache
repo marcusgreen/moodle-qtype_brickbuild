@@ -62,11 +62,7 @@
     <defs>
         {{#symbols}}
         <symbol id="{{id}}" overflow="visible">
-            {{#studs}}<path class="brickbuild-studs" d="{{studs}}" fill="{{fill}}" stroke="{{edge}}" stroke-width="2" stroke-linejoin="round"/>{{/studs}}
-            <path class="brickbuild-body" d="{{body}}" fill="{{fill}}" stroke="{{edge}}" stroke-width="2" stroke-linejoin="round"/>
-            {{#glass}}<path class="brickbuild-glass" d="{{glass}}" fill="#cfe8f7" stroke="{{edge}}" stroke-width="2"/>{{/glass}}
-            {{#shine}}<path class="brickbuild-shine" d="{{shine}}" fill="none" stroke="{{shinecolour}}" stroke-width="3" stroke-linecap="round" opacity="0.8"/>{{/shine}}
-            {{#lines}}<path class="brickbuild-lines" d="{{lines}}" fill="none" stroke="{{edge}}" stroke-width="2"/>{{/lines}}
+            {{> qtype_brickbuild/brick }}
         </symbol>
         {{/symbols}}
     </defs>

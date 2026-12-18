@@ -29,7 +29,6 @@ require_once($CFG->dirroot . '/question/type/brickbuild/questiontype.php');
 \local_imageeditor\imageeditor::register_form_element();
 
 use qtype_brickbuild\bricks;
-use qtype_brickbuild\model;
 
 /**
  * Brickbuild editing form: the brick types, the canvas, the answer model, the
@@ -45,6 +44,8 @@ class qtype_brickbuild_edit_form extends question_edit_form {
 
     #[\Override]
     protected function definition_inner($mform) {
+        global $PAGE;
+
         $this->definition_bricks($mform);
 
         $mform->addElement('header', 'canvasheader', get_string('canvasheader', 'qtype_brickbuild'));
@@ -87,6 +88,20 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         $mform->addElement('textarea', 'answermodel', get_string('answermodel', 'qtype_brickbuild'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('answermodel', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('answermodel', 'answermodel', 'qtype_brickbuild');
+
+        // The preview is drawn by JavaScript, from the same code as the question.
+        $mform->addElement(
+            'static',
+            'modelpreview',
+            get_string('modelpreview', 'qtype_brickbuild'),
+            html_writer::div(
+                get_string('previewnojs', 'qtype_brickbuild'),
+                'brickbuild-model-preview',
+                ['data-region' => 'brickbuild-modelpreview', 'aria-live' => 'polite']
+            )
+        );
+        $mform->addHelpButton('modelpreview', 'modelpreview', 'qtype_brickbuild');
+        $PAGE->requires->js_call_amd('qtype_brickbuild/preview', 'init', [$this->context->id]);
 
         $mform->addElement('header', 'imageheader', get_string('imageheader', 'qtype_brickbuild'));
         $mform->setExpanded('imageheader');
@@ -164,6 +179,12 @@ class qtype_brickbuild_edit_form extends question_edit_form {
             ),
             $mform->createElement('select', 'colour', get_string('colour', 'qtype_brickbuild'), bricks::get_colour_options()),
             $mform->createElement('select', 'quantity', get_string('quantity', 'qtype_brickbuild'), $quantities),
+            // Filled with a drawing of the brick by the preview JavaScript.
+            $mform->createElement('static', 'swatch', '', html_writer::span(
+                '',
+                'brickbuild-swatch-region',
+                ['data-region' => 'brickbuild-swatch']
+            )),
         ];
         $repeated = [$mform->createElement('group', 'bricks', get_string('bricktypex', 'qtype_brickbuild'), $group, ' ', true)];
 
@@ -252,7 +273,7 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         ) {
             $errors['canvasgroup'] = get_string('errorcanvas', 'qtype_brickbuild');
         } else if (
-            $error = $this->get_answer_model_error(
+            $error = qtype_brickbuild::get_answer_model_error(
                 (string) ($data['answermodel'] ?? ''),
                 $types,
                 $width,
@@ -274,36 +295,6 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         }
 
         return $errors;
-    }
-
-    /**
-     * What is wrong with the answer model, if anything.
-     *
-     * @param string $value the answer model as typed.
-     * @param stdClass[] $types brick types, typeno => type.
-     * @param int $width canvas width.
-     * @param int $height canvas height.
-     * @param bool $gravity
-     * @return string|null the error, or null if the model is fine.
-     */
-    protected function get_answer_model_error(string $value, array $types, int $width, int $height, bool $gravity): ?string {
-        $parts = array_filter(array_map('trim', explode(';', $value)), fn($part) => $part !== '');
-        if (!$parts) {
-            return get_string('errormodelempty', 'qtype_brickbuild');
-        }
-        $model = model::parse($value);
-        if ($model->count() !== count($parts)) {
-            return get_string('errormodelunreadable', 'qtype_brickbuild');
-        }
-        [, $rejected] = $model->clean($types, $width, $height, $gravity);
-        if ($rejected) {
-            [$brick, $reason] = $rejected[0];
-            return get_string('errormodel' . $reason, 'qtype_brickbuild', (object) [
-                'brick' => "{$brick['type']}:{$brick['col']},{$brick['row']}",
-                'type' => $brick['type'],
-            ]);
-        }
-        return null;
     }
 
     #[\Override]

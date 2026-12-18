@@ -192,6 +192,36 @@ class qtype_brickbuild extends question_type {
     }
 
     /**
+     * What is wrong with the answer model, if anything.
+     *
+     * @param string $value the answer model as typed.
+     * @param \stdClass[] $types brick types, typeno => type.
+     * @param int $width canvas width.
+     * @param int $height canvas height.
+     * @param bool $gravity
+     * @return string|null the error, or null if the model is fine.
+     */
+    public static function get_answer_model_error(string $value, array $types, int $width, int $height, bool $gravity): ?string {
+        $parts = array_filter(array_map('trim', explode(';', $value)), fn($part) => $part !== '');
+        if (!$parts) {
+            return get_string('errormodelempty', 'qtype_brickbuild');
+        }
+        $model = \qtype_brickbuild\model::parse($value);
+        if ($model->count() !== count($parts)) {
+            return get_string('errormodelunreadable', 'qtype_brickbuild');
+        }
+        [, $rejected] = $model->clean($types, $width, $height, $gravity);
+        if ($rejected) {
+            [$brick, $reason] = $rejected[0];
+            return get_string('errormodel' . $reason, 'qtype_brickbuild', (object) [
+                'brick' => "{$brick['type']}:{$brick['col']},{$brick['row']}",
+                'type' => $brick['type'],
+            ]);
+        }
+        return null;
+    }
+
+    /**
      * Options for the draft area of the uploaded picture.
      *
      * @return array

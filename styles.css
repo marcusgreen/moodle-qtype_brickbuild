@@ -21,7 +21,7 @@
     margin-bottom: 0.25rem;
 }
 
-.que.brickbuild .brickbuild-model {
+.brickbuild-model {
     display: block;
     width: 100%;
     height: auto;
@@ -32,38 +32,39 @@
     max-height: 70vh;
 }
 
-/* The canvas is a play board: the same colours in light and dark themes, so bricks keep their contrast. */
-.que.brickbuild .brickbuild-canvas {
+/* Inside a model drawing, in the question or the form preview. The canvas is a play board:
+   the same colours in light and dark themes, so bricks keep their contrast. */
+.brickbuild-model .brickbuild-canvas {
     fill: #e8eef3;
 }
 
-.que.brickbuild .brickbuild-grid {
+.brickbuild-model .brickbuild-grid {
     fill: none;
     stroke: #b7c4cf;
     stroke-width: 1;
 }
 
-.que.brickbuild .brickbuild-baseplate,
-.que.brickbuild .brickbuild-baseplate-studs {
+.brickbuild-model .brickbuild-baseplate,
+.brickbuild-model .brickbuild-baseplate-studs {
     fill: #5d7a5f;
     stroke: #2f4330;
     stroke-width: 1.5;
 }
 
-.que.brickbuild .brickbuild-mark circle {
+.brickbuild-model .brickbuild-mark circle {
     stroke: #fff;
     stroke-width: 2;
 }
 
-.que.brickbuild .brickbuild-brick-correct .brickbuild-mark circle {
+.brickbuild-model .brickbuild-brick-correct .brickbuild-mark circle {
     fill: var(--bs-success, #357a32);
 }
 
-.que.brickbuild .brickbuild-brick-incorrect .brickbuild-mark circle {
+.brickbuild-model .brickbuild-brick-incorrect .brickbuild-mark circle {
     fill: var(--bs-danger, #ca3120);
 }
 
-.que.brickbuild .brickbuild-mark path {
+.brickbuild-model .brickbuild-mark path {
     fill: none;
     stroke: #fff;
     stroke-width: 2.5;
@@ -71,7 +72,7 @@
     stroke-linejoin: round;
 }
 
-.que.brickbuild .brickbuild-missing {
+.brickbuild-model .brickbuild-missing {
     fill: none;
     stroke: #1d2125;
     stroke-width: 2;
@@ -108,8 +109,8 @@
 }
 
 @media (forced-colors: active) {
-    .que.brickbuild .brickbuild-missing,
-    .que.brickbuild .brickbuild-mark circle {
+    .brickbuild-model .brickbuild-missing,
+    .brickbuild-model .brickbuild-mark circle {
         stroke: CanvasText;
     }
 }
@@ -120,4 +121,21 @@
  */
 #fitem_id_brickimage:has(.fitem[hidden]) {
     display: none;
+}
+
+/* The preview in the question form. */
+.brickbuild-model-preview {
+    max-width: 36rem;
+}
+
+.brickbuild-swatch-region {
+    display: inline-flex;
+    flex-direction: column;
+    align-self: center;
+    margin-left: 0.5rem;
+}
+
+.brickbuild-swatch {
+    height: auto;
+    max-height: 4.5rem;
 }

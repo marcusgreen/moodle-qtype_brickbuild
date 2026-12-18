@@ -275,7 +275,7 @@ would leave a gap under the brick on top.
 
 ### `classes/external/get_preview.php`
 
-`qtype_brickbuild_get_preview` (AJAX, logged in, `moodle/question:add` in the context):
+*(Done early, for a live preview in the form.)* `qtype_brickbuild_get_preview` (AJAX, logged in, `moodle/question:add`, `editmine` or `editall` in the context):
 brick type rows in → `<symbol>` defs + tray HTML out. Used by the edit form so the
 builder there draws the types the teacher is editing. Same pattern as jigsaw.
 

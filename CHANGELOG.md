@@ -10,3 +10,4 @@
 - Moodle XML import and export, and backup and restore, including the brick types and the picture.
 - Drawing: models are drawn by the server as SVG, with studs, a shine and details for each shape, on a canvas with a baseplate and optional grid lines. Edge colours give at least 3:1 contrast. The picture is drawn from the answer unless one was uploaded. The tray shows each brick type and how many are left.
 - Review: a tick or cross on each brick, dashed outlines where answer bricks are missing, and the answer drawn as the right answer.
+- Live preview in the question form: a drawing of each brick type beside its row, and of the answer model under it, redrawn as they are edited, with what is wrong if anything. Drawn by the `qtype_brickbuild_get_preview` web service from the same code and templates as the question.
