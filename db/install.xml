@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/brickbuild/db" VERSION="20261218" COMMENT="XMLDB file for Moodle question/type/brickbuild"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_brickbuild_options" COMMENT="Options for brickbuild questions.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id"/>
+        <FIELD NAME="canvaswidth" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="12" SEQUENCE="false" COMMENT="Width of the canvas in studs."/>
+        <FIELD NAME="canvasheight" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="8" SEQUENCE="false" COMMENT="Height of the canvas in rows of one brick height."/>
+        <FIELD NAME="gravity" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Whether every brick must rest on the baseplate or on a brick below it."/>
+        <FIELD NAME="positionmode" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="0 the model must be in the exact place, 1 anywhere on the baseplate."/>
+        <FIELD NAME="showgrid" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether grid lines are drawn on the canvas."/>
+        <FIELD NAME="gradingmode" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 partial credit, 1 all or nothing."/>
+        <FIELD NAME="checkpartial" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether Check marks a model that is not finished, so tries and hints are used."/>
+        <FIELD NAME="imagesource" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 picture drawn from the answer model, 1 uploaded picture."/>
+        <FIELD NAME="imagealt" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Description of the picture of the model."/>
+        <FIELD NAME="answermodel" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The model to build: type:col,row for each brick, separated by semicolons, in canonical order."/>
+        <FIELD NAME="correctfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="correctfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="partiallycorrectfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="partiallycorrectfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="incorrectfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="incorrectfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="shownumcorrect" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether to show the number of correct bricks in the feedback."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="qtype_brickbuild_bricks" COMMENT="The brick types a brickbuild question offers in its tray.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id"/>
+        <FIELD NAME="typeno" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Number of the type within the question, used in responses and the answer model."/>
+        <FIELD NAME="shape" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="brick, slopeleft, sloperight, arch, round, plate or window."/>
+        <FIELD NAME="width" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="2" SEQUENCE="false" COMMENT="Width in studs."/>
+        <FIELD NAME="height" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Height in rows."/>
+        <FIELD NAME="colour" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Key of a named colour."/>
+        <FIELD NAME="quantity" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="How many are in the tray, 0 for unlimited."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="questionid-typeno" UNIQUE="true" FIELDS="questionid, typeno"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>
