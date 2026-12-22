@@ -70,5 +70,21 @@ function xmldb_qtype_brickbuild_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121804, 'qtype', 'brickbuild');
     }
 
+    if ($oldversion < 2026122200) {
+        // Confetti is thrown by local_confetti, in a style chosen for each question.
+        $table = new xmldb_table('qtype_brickbuild_options');
+        $field = new xmldb_field('confetti', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null, 'guide');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+            // Existing questions threw confetti like the realistic preset, so they keep it.
+            $DB->set_field('qtype_brickbuild_options', 'confetti', 'realistic');
+        }
+        $field = new xmldb_field('confettitext', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null, 'confetti');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026122200, 'qtype', 'brickbuild');
+    }
+
     return true;
 }

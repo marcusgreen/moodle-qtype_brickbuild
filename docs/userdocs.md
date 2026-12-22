@@ -87,7 +87,7 @@ With Extra help on:
 - **Bigger targets**, and **Check** and **Try again** buttons with pictures as well as words.
 - **Sounds** when a brick clicks into place, is taken away, or the model is right, with a mute button.
 
-Two things work with or without Extra help: **question audio** (if the teacher added a sound file, a big listen button with a speaker plays it, never by itself), and a shower of **confetti** when a model is checked and right.
+Two things work with or without Extra help: **question audio** (if the teacher added a sound file, a big listen button with a speaker plays it, never by itself), and **confetti** when a model is checked and right, in the style the teacher chose (see [Grading](#grading)).
 
 ### Guide on the canvas
 
@@ -148,6 +148,7 @@ A drawing of each brick appears beside its row as you change it. A new question 
 
 - **Grading**: Partial credit or All or nothing.
 - **Check unfinished models**, as described above.
+- **Throw confetti**: the confetti thrown when a student checks a model and it is right: Realistic (the default), Fireworks, Snow, School pride, Emoji, Text, or No confetti. With Text, **Confetti text** sets the text or emoji to throw, such as ⭐. A preview button shows it. It isn't thrown for students whose device asks for reduced motion. This setting appears only when the [Confetti plugin](https://github.com/marcusgreen/moodle-local_confetti) (`local_confetti`) is installed; without it, no confetti is thrown, and each question's choice is kept for when it is installed.
 
 ### Combined feedback and Multiple tries
 

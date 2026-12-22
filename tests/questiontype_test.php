@@ -83,6 +83,33 @@ final class questiontype_test extends \advanced_testcase {
     }
 
     /**
+     * Import a question from Moodle XML into a new question bank.
+     *
+     * @param string $xml the XML, inside <quiz>.
+     * @return array [the id of the new question, the context of its bank].
+     */
+    protected function import_question(string $xml): array {
+        global $DB;
+        $xmlfile = make_request_directory() . '/question.xml';
+        file_put_contents($xmlfile, $xml);
+
+        $course = $this->getDataGenerator()->create_course();
+        $qbank = $this->getDataGenerator()->create_module('qbank', ['course' => $course->id]);
+        $context = \context_module::instance($qbank->cmid);
+        $importer = new \qformat_xml();
+        $importer->setContexts([$context]);
+        $importer->setCourse($course);
+        $importer->setCategory(question_get_default_category($context->id, true));
+        $importer->setFilename($xmlfile);
+        $importer->setRealfilename('question.xml');
+        $importer->setMatchgrades('error');
+        $importer->setStoponerror(true);
+        $importer->set_display_progress(false);
+        $this->assertTrue($importer->importprocess());
+        return [(int) $DB->get_field_sql('SELECT MAX(id) FROM {question} WHERE qtype = ?', ['brickbuild']), $context];
+    }
+
+    /**
      * Export a question to Moodle XML.
      *
      * @param int $questionid
@@ -287,6 +314,8 @@ final class questiontype_test extends \advanced_testcase {
             'brickimage' => \qtype_brickbuild_test_helper::make_draft_picture(),
             'questionaudio' => \qtype_brickbuild_test_helper::make_draft_audio(),
             'extrahelp' => 1,
+            'confetti' => 'text',
+            'confettitext' => 'Hooray',
         ]);
         $xml = $this->export_question($question->id);
         $this->assertStringContainsString('<extrahelp>1</extrahelp>', $xml);
@@ -295,29 +324,14 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertStringContainsString('<canvasheight>10</canvasheight>', $xml);
         $this->assertStringContainsString('<shape>slopeleft</shape>', $xml);
         $this->assertStringContainsString('<brickimage>', $xml);
-        $xmlfile = make_request_directory() . '/question.xml';
-        file_put_contents($xmlfile, $xml);
-
-        $course = $this->getDataGenerator()->create_course();
-        $qbank = $this->getDataGenerator()->create_module('qbank', ['course' => $course->id]);
-        $context = \context_module::instance($qbank->cmid);
-        $importer = new \qformat_xml();
-        $importer->setContexts([$context]);
-        $importer->setCourse($course);
-        $importer->setCategory(question_get_default_category($context->id, true));
-        $importer->setFilename($xmlfile);
-        $importer->setRealfilename('question.xml');
-        $importer->setMatchgrades('error');
-        $importer->setStoponerror(true);
-        $importer->set_display_progress(false);
-        $this->assertTrue($importer->importprocess());
-
-        $newid = (int) $DB->get_field_sql('SELECT MAX(id) FROM {question} WHERE qtype = ?', ['brickbuild']);
+        $this->assertStringContainsString('<confetti>text</confetti>', $xml);
+        [$newid, $context] = $this->import_question($xml);
         $this->assertNotEquals($question->id, $newid);
         $new = \question_bank::load_question_data($newid);
         $old = \question_bank::load_question_data($question->id);
         $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
-            'imagesource', 'imagealt', 'answermodel', 'extrahelp', 'guide', 'partiallycorrectfeedback', 'shownumcorrect'];
+            'imagesource', 'imagealt', 'answermodel', 'extrahelp', 'guide', 'confetti', 'confettitext',
+            'partiallycorrectfeedback', 'shownumcorrect'];
         foreach ($fields as $field) {
             $this->assertEquals($old->options->$field, $new->options->$field, $field);
         }
@@ -334,5 +348,50 @@ final class questiontype_test extends \advanced_testcase {
             preg_replace('~<!-- question: \d+  -->~', '', $xml),
             preg_replace('~<!-- question: \d+  -->~', '', $this->export_question($newid))
         );
+    }
+
+    /**
+     * Skip the test if local_confetti, which throws the confetti, is not installed.
+     */
+    protected function require_local_confetti(): void {
+        if (!\qtype_brickbuild::confetti_available()) {
+            $this->markTestSkipped('local_confetti is not installed.');
+        }
+    }
+
+    public function test_confetti_saved(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->require_local_confetti();
+        [$own] = $this->create_question(['confetti' => 'text', 'confettitext' => ' Hooray ']);
+        $loaded = \question_bank::load_question($own->id);
+        $this->assertSame('text', $loaded->confetti);
+        $this->assertSame('Hooray', $loaded->confettitext);
+
+        // Made without the form: no confetti.
+        [$none] = $this->create_question(['confetti' => null, 'confettitext' => null]);
+        $this->assertSame('', $DB->get_field('qtype_brickbuild_options', 'confetti', ['questionid' => $none->id]));
+    }
+
+    public function test_unknown_confetti_preset_is_not_saved(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->require_local_confetti();
+        [$question] = $this->create_question(['confetti' => 'glitter']);
+        $this->assertSame('', $DB->get_field('qtype_brickbuild_options', 'confetti', ['questionid' => $question->id]));
+    }
+
+    public function test_xml_from_before_confetti_keeps_it(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$question] = $this->create_question();
+        $xml = preg_replace('~\s*<confetti(text)?>[^<]*</confetti(text)?>~', '', $this->export_question($question->id));
+        $this->assertStringNotContainsString('<confetti', $xml);
+        [$newid] = $this->import_question($xml);
+        $new = \question_bank::load_question_data($newid);
+        $this->assertSame(\qtype_brickbuild::CONFETTI_DEFAULT, $new->options->confetti);
+        $this->assertSame('', $new->options->confettitext);
     }
 }

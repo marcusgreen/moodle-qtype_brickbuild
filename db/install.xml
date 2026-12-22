@@ -20,6 +20,8 @@
         <FIELD NAME="answermodel" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The model to build: type:col,row for each brick, separated by semicolons, in canonical order."/>
         <FIELD NAME="extrahelp" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether the question gives extra help with building: a show-me animation, a bin, bigger targets, pictured buttons and sounds."/>
         <FIELD NAME="guide" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 no guide, 1 a faint outline of the model on the canvas."/>
+        <FIELD NAME="confetti" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="The local_confetti preset thrown when the model is right, or empty for no confetti."/>
+        <FIELD NAME="confettitext" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="The text or emoji thrown by the text confetti preset."/>
         <FIELD NAME="correctfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="correctfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="partiallycorrectfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false"/>

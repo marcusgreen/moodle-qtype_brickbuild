@@ -15,6 +15,7 @@ A Moodle question type where students look at a picture of a model made of build
 
 - Moodle 4.5 or later.
 - [`local_imageeditor`](https://github.com/marcusgreen/moodle-local_imageeditor) version 2026121700 or later, for teachers who upload a picture instead of having it drawn from the model.
+- Optional: [`local_confetti`](https://github.com/marcusgreen/moodle-local_confetti) version 2026122100 or later, to throw confetti when a model is right.
 
 ## Installation
 

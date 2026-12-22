@@ -91,6 +91,10 @@ class qtype_brickbuild_question extends question_graded_automatically_with_count
     public $extrahelp = false;
     /** @var int one of the GUIDE_ constants. */
     public $guide = self::GUIDE_NONE;
+    /** @var string the local_confetti preset thrown when the model is right, or '' for none. */
+    public $confetti = '';
+    /** @var string the text or emoji thrown by the text preset. */
+    public $confettitext = '';
 
     /** @var string feedback for a correct response. */
     public $correctfeedback;

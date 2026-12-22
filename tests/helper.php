@@ -100,6 +100,8 @@ class qtype_brickbuild_test_helper extends question_test_helper {
         $fromform->hintshownext = [1, 1];
         $fromform->extrahelp = 0;
         $fromform->guide = qtype_brickbuild_question::GUIDE_NONE;
+        $fromform->confetti = qtype_brickbuild::CONFETTI_DEFAULT;
+        $fromform->confettitext = '';
         test_question_maker::set_standard_combined_feedback_form_data($fromform);
         return $fromform;
     }
@@ -170,6 +172,8 @@ class qtype_brickbuild_test_helper extends question_test_helper {
         $question->imagealt = 'A tower of three bricks';
         $question->answermodel = '0:0,0;1:0,1;0:0,2';
         $question->bricks = self::make_brick_types();
+        $question->confetti = qtype_brickbuild::CONFETTI_DEFAULT;
+        $question->confettitext = '';
         $question->penalty = 0.3333333;
         test_question_maker::set_standard_combined_feedback_fields($question);
         return $question;

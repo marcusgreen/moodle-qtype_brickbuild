@@ -141,7 +141,7 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             $showcorrectness && $qa->get_state() == question_state::$gradedright
                 && $qa->get_last_step()->get_timecreated() >= time() - self::JUST_MARKED_WINDOW
         ) {
-            $this->page->requires->js_call_amd('qtype_brickbuild/confetti', 'init');
+            $this->throw_confetti($question);
             if ($question->extrahelp) {
                 $this->page->requires->js_call_amd('qtype_brickbuild/sound', 'play', ['right']);
             }
@@ -242,6 +242,19 @@ class qtype_brickbuild_renderer extends qtype_with_combined_feedback_renderer {
             }
         }
         return [$right, $next];
+    }
+
+    /**
+     * Throw the question's confetti for a model that was just marked right,
+     * if it has some and local_confetti, which throws it, is installed.
+     *
+     * @param qtype_brickbuild_question $question
+     */
+    protected function throw_confetti(qtype_brickbuild_question $question): void {
+        if (($question->confetti ?? '') === '' || !qtype_brickbuild::confetti_available()) {
+            return;
+        }
+        \local_confetti\api::throw_confetti($question->confetti, $question->confettitext ?? '', $this->page);
     }
 
     /**

@@ -74,6 +74,9 @@ class qtype_brickbuild extends question_type {
     /** The fields of a brick type, as in the form and the bricks table. */
     const BRICK_FIELDS = ['shape', 'width', 'height', 'colour', 'quantity'];
 
+    /** The confetti for new questions, and for those from before it could be chosen. */
+    const CONFETTI_DEFAULT = 'realistic';
+
     #[\Override]
     public function extra_question_fields() {
         return [
@@ -90,7 +93,18 @@ class qtype_brickbuild extends question_type {
             'answermodel',
             'extrahelp',
             'guide',
+            'confetti',
+            'confettitext',
         ];
+    }
+
+    /**
+     * Whether confetti can be thrown: local_confetti, which throws it, is installed.
+     *
+     * @return bool
+     */
+    public static function confetti_available(): bool {
+        return class_exists(\local_confetti\api::class);
     }
 
     /**
@@ -334,6 +348,13 @@ class qtype_brickbuild extends question_type {
             }
         }
 
+        // Questions made without the form, for example by a generator, have no confetti.
+        $formdata->confetti = clean_param($formdata->confetti ?? '', PARAM_ALPHANUMEXT);
+        $formdata->confettitext = core_text::substr(trim($formdata->confettitext ?? ''), 0, 255);
+        if (self::confetti_available() && !\local_confetti\api::is_preset($formdata->confetti)) {
+            $formdata->confetti = '';
+        }
+
         // The guide shows where to build, so the model must be built there.
         if (!empty($formdata->guide)) {
             $formdata->guide = qtype_brickbuild_question::GUIDE_OUTLINE;
@@ -502,6 +523,9 @@ class qtype_brickbuild extends question_type {
             $question->$field = $format->getpath($data, ['#', $field, 0, '#'], $default);
         }
         $question->imagealt = $format->getpath($data, ['#', 'imagealt', 0, '#', 'text', 0, '#'], '', true);
+        // Files from before confetti could be chosen threw it like the realistic preset.
+        $question->confetti = $format->getpath($data, ['#', 'confetti', 0, '#'], self::CONFETTI_DEFAULT);
+        $question->confettitext = $format->getpath($data, ['#', 'confettitext', 0, '#'], '', true);
 
         $question->bricks = [];
         foreach ($format->getpath($data, ['#', 'brick'], []) as $brickxml) {
@@ -538,7 +562,7 @@ class qtype_brickbuild extends question_type {
         $options = $question->options;
         $output = '';
         $fields = ['canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid', 'gradingmode', 'checkpartial',
-            'imagesource', 'answermodel', 'extrahelp', 'guide'];
+            'imagesource', 'answermodel', 'extrahelp', 'guide', 'confetti', 'confettitext'];
         foreach ($fields as $field) {
             $output .= "    <{$field}>" . s($options->$field) . "</{$field}>\n";
         }

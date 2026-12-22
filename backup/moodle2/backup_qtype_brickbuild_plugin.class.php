@@ -46,6 +46,7 @@ class backup_qtype_brickbuild_plugin extends backup_qtype_plugin {
         $options = new backup_nested_element('brickbuild', ['id'], [
             'canvaswidth', 'canvasheight', 'gravity', 'positionmode', 'showgrid',
             'gradingmode', 'checkpartial', 'imagesource', 'imagealt', 'answermodel', 'extrahelp', 'guide',
+            'confetti', 'confettitext',
             'correctfeedback', 'correctfeedbackformat',
             'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
             'incorrectfeedback', 'incorrectfeedbackformat',

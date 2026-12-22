@@ -159,9 +159,43 @@ class qtype_brickbuild_edit_form extends question_edit_form {
         $mform->addHelpButton('gradingmode', 'gradingmode', 'qtype_brickbuild');
         $mform->addElement('advcheckbox', 'checkpartial', get_string('checkpartial', 'qtype_brickbuild'));
         $mform->addHelpButton('checkpartial', 'checkpartial', 'qtype_brickbuild');
+        $this->definition_confetti($mform);
 
         $this->add_combined_feedback_fields(true);
         $this->add_interactive_settings(true, true);
+    }
+
+    /**
+     * The confetti thrown when the model is right, with a preview. Only
+     * offered when local_confetti, which throws it, is installed. Otherwise
+     * the saved choice is kept, so it is not lost if local_confetti is
+     * removed for a while.
+     *
+     * @param MoodleQuickForm $mform
+     */
+    protected function definition_confetti($mform): void {
+        if (!qtype_brickbuild::confetti_available()) {
+            $mform->addElement('hidden', 'confetti', '');
+            $mform->setType('confetti', PARAM_ALPHANUMEXT);
+            $mform->addElement('hidden', 'confettitext', '');
+            $mform->setType('confettitext', PARAM_TEXT);
+            return;
+        }
+        $api = \local_confetti\api::class;
+
+        $options = ['' => get_string('confettinone', 'qtype_brickbuild')] + $api::get_presets();
+        $mform->addElement('select', 'confetti', get_string('confetti', 'qtype_brickbuild'), $options);
+        $mform->addHelpButton('confetti', 'confetti', 'qtype_brickbuild');
+        $mform->setDefault('confetti', qtype_brickbuild::CONFETTI_DEFAULT);
+
+        $mform->addElement('text', 'confettitext', get_string('confettitext', 'qtype_brickbuild'), ['size' => 10]);
+        $mform->setType('confettitext', PARAM_TEXT);
+        $mform->addHelpButton('confettitext', 'confettitext', 'qtype_brickbuild');
+        $mform->hideIf('confettitext', 'confetti', 'neq', 'text');
+
+        $button = $api::get_preview_button('confetti', 'confettitext', 'id_confettipreview');
+        $mform->addElement('static', 'confettipreview', '', $button);
+        $mform->hideIf('confettipreview', 'confetti', 'eq', '');
     }
 
     /**

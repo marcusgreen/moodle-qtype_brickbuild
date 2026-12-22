@@ -49,7 +49,7 @@ class restore_qtype_brickbuild_plugin extends restore_qtype_plugin {
      */
     public function process_brickbuild($data) {
         global $DB;
-        $data = (object) $data;
+        $data = (object) self::add_confetti_defaults($data);
         $oldid = $data->id;
 
         // Only add options when the restore creates the question.
@@ -80,6 +80,22 @@ class restore_qtype_brickbuild_plugin extends restore_qtype_plugin {
     }
 
     /**
+     * Backups from before confetti could be chosen have no confetti fields.
+     * Those questions threw confetti like the realistic preset, so they keep it.
+     *
+     * @param array|stdClass $data the options from the backup.
+     * @return array the options, with the confetti fields.
+     */
+    protected static function add_confetti_defaults($data): array {
+        global $CFG;
+        require_once($CFG->dirroot . '/question/type/brickbuild/questiontype.php');
+        $data = (array) $data;
+        $data['confetti'] = $data['confetti'] ?? qtype_brickbuild::CONFETTI_DEFAULT;
+        $data['confettitext'] = $data['confettitext'] ?? '';
+        return $data;
+    }
+
+    /**
      * Turn the backup of a question into the data get_question_options() gives,
      * for the identity hash: the brick types go in options->bricks, by typeno.
      *
@@ -89,6 +105,9 @@ class restore_qtype_brickbuild_plugin extends restore_qtype_plugin {
     #[\Override]
     public static function convert_backup_to_questiondata(array $backupdata): stdClass {
         $questiondata = parent::convert_backup_to_questiondata($backupdata);
+        foreach (self::add_confetti_defaults([]) as $field => $default) {
+            $questiondata->options->$field = $questiondata->options->$field ?? $default;
+        }
         $questiondata->options->bricks = [];
         foreach ($backupdata['plugin_qtype_brickbuild_question']['bricks']['brick'] ?? [] as $brick) {
             $questiondata->options->bricks[(int) $brick['typeno']] = (object) $brick;

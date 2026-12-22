@@ -3,7 +3,8 @@
 This guide covers how `qtype_brickbuild` works and how to extend it. For what it does and how teachers use it, see the [user guide](userdocs.md).
 
 - Component: `qtype_brickbuild`. Requires Moodle 4.5 (2024100700) or later, and `local_imageeditor` 2026121700 or later for uploaded pictures.
-- Licence: GPL v3 or later. The bundled canvas-confetti is ISC (see `thirdpartylibs.xml`).
+- Licence: GPL v3 or later.
+- Optional: `local_confetti` 2026122100 or later, which throws the confetti.
 
 ## Contents
 
@@ -16,6 +17,7 @@ This guide covers how `qtype_brickbuild` works and how to extend it. For what it
 - [Drawing](#drawing)
 - [JavaScript](#javascript)
 - [The edit form and its preview](#the-edit-form-and-its-preview)
+- [Confetti](#confetti)
 - [Hints](#hints)
 - [Backup, restore and XML](#backup-restore-and-xml)
 - [Testing and building](#testing-and-building)
@@ -39,7 +41,7 @@ This guide covers how `qtype_brickbuild` works and how to extend it. For what it
 | `classes/external/get_preview.php` | Web service that draws the form's preview |
 | `classes/privacy/provider.php` | Null provider: no personal data |
 | `templates/*.mustache` | `question`, `model` (an SVG canvas), `brick` (one `<use>`), `swatch`, `tray` |
-| `amd/src/*.js` | `builder`, `model`, `preview`, `audio`, `sound`, `confetti` (see [JavaScript](#javascript)) |
+| `amd/src/*.js` | `builder`, `model`, `preview`, `audio`, `sound` (see [JavaScript](#javascript)) |
 | `backup/moodle2/*` | Backup and restore |
 | `db/install.xml`, `db/upgrade.php`, `db/services.php` | Tables, upgrade steps, the web service |
 | `examples/local_brickshapes_example` | A complete plugin that adds a shape through the hook |
@@ -54,6 +56,7 @@ This guide covers how `qtype_brickbuild` works and how to extend it. For what it
 - `positionmode`: 0 exact, 1 anywhere. `gradingmode`: 0 partial, 1 all or nothing.
 - `imagesource`: 0 drawn, 1 uploaded. `imagealt`.
 - `guide`: 0 none, 1 outline.
+- `confetti`: a `local_confetti` preset (`\local_confetti\api::PRESETS`), or empty for none. `confettitext`: the text or emoji for the `text` preset.
 - `answermodel`, in the format below.
 - The combined feedback fields and `shownumcorrect`.
 
@@ -230,7 +233,6 @@ The AMD modules live in `amd/src` and are built to `amd/build`:
 | `preview` | The edit form: watches the brick rows, canvas fields and answer model, calls `qtype_brickbuild_get_preview` (debounced), and redraws the swatches and preview |
 | `audio` | The listen button for question audio |
 | `sound` | Short tones made with the Web Audio API (no audio files), and the mute setting |
-| `confetti` | Confetti when a model is checked and right. It wraps the bundled `confetti/confetti.js` (canvas-confetti, ISC) |
 
 **Local storage.** The show-me flag and mute are kept in `localStorage`. Moodle's `core/storage_validation` clears it at each login, and on every page when JS caching is off. So the show-me plays "once per login".
 
@@ -241,6 +243,16 @@ The AMD modules live in `amd/src` and are built to `amd/build`:
 - The brick type rows are `repeat_elements` (four for a new question, up to `MAX_BRICK_TYPES` = 20), each with a swatch placeholder. Per-row defaults are deliberately not set, because they would override `set_data` when editing.
 - `validation()` uses `bricks::get_type_error()` for each row and refuses duplicate rows. It parses the answer model and runs `model::clean` on it, so every rule error names the brick (`errormodel*`). It also needs a picture and description when the picture is uploaded.
 - The preview calls the web service **`qtype_brickbuild_get_preview`** (ajax, read). It takes `contextid`, `bricks[]` (typeno, shape, width, height, colour, quantity), `canvaswidth`, `canvasheight`, `gravity` and `answermodel`. It returns `bricks` (a swatch or error per row), `model` (the SVG), `modelerror`, `tray` and `config` for `builder.attach`. It needs `moodle/question:add`, `editmine` or `editall` in the context, and it always draws without Extra help.
+
+## Confetti
+
+Confetti is thrown by the optional `local_confetti` plugin, as in `qtype_jigsaw`:
+
+- `qtype_brickbuild::confetti_available()` is true when `\local_confetti\api` exists.
+- The form offers `api::get_presets()` and `api::get_preview_button()` only then. Without the plugin, the fields are hidden and keep their saved values.
+- `save_question_options()` empties an unknown preset. Questions saved without the form get none.
+- `renderer::throw_confetti()` calls `api::throw_confetti($preset, $text, $page)` when a model was just marked right (within `JUST_MARKED_WINDOW` seconds, with correctness shown). `local_confetti` loads its own JavaScript, respects reduced motion and can be turned off for a course.
+- New questions default to `qtype_brickbuild::CONFETTI_DEFAULT` (`realistic`). The upgrade to 2026122200, XML files and backups from before give existing questions `realistic` too, because the old built-in burst was that recipe.
 
 ## Hints
 

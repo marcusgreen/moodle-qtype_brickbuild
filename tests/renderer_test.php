@@ -284,4 +284,35 @@ final class renderer_test extends \advanced_testcase {
         $this->assertStringContainsString('class="brickbuild-help"', $html);
         $this->assertStringContainsString('&quot;extrahelp&quot;:false', $html);
     }
+
+    /**
+     * The JavaScript the page will run, after rendering.
+     *
+     * @return string
+     */
+    protected function get_page_js(): string {
+        global $PAGE;
+        return $PAGE->requires->get_end_code();
+    }
+
+    public function test_confetti_thrown_when_the_model_is_just_marked_right(): void {
+        if (!\qtype_brickbuild::confetti_available()) {
+            $this->markTestSkipped('local_confetti is not installed.');
+        }
+        $this->render('0:0,0;1:0,1;0:0,2', true, ['confetti' => 'text', 'confettitext' => 'Hooray']);
+        $js = $this->get_page_js();
+        $this->assertStringContainsString('local_confetti/confetti', $js);
+        $this->assertStringContainsString('Hooray', $js);
+        $this->assertStringNotContainsString('qtype_brickbuild/confetti', $js);
+    }
+
+    public function test_no_confetti_when_the_question_has_none(): void {
+        $this->render('0:0,0;1:0,1;0:0,2', true, ['confetti' => '']);
+        $this->assertStringNotContainsString('local_confetti/confetti', $this->get_page_js());
+    }
+
+    public function test_no_confetti_for_a_wrong_model(): void {
+        $this->render('0:0,0', true, ['confetti' => 'snow']);
+        $this->assertStringNotContainsString('local_confetti/confetti', $this->get_page_js());
+    }
 }

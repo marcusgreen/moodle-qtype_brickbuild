@@ -20,3 +20,4 @@
 - The description of the picture is filtered like other question text, so it can be given in several languages with a multi-language filter.
 - German language pack (`lang/de`): teachers are addressed with "Sie", students with "du".
 - User and developer documentation in `docs/`, with screenshots.
+- Confetti is thrown by the optional local_confetti plugin, as in qtype_jigsaw, in a style chosen for each question (Throw confetti, under Grading), with a preview. Existing questions keep the realistic style they had. The bundled copy of canvas-confetti is gone.
