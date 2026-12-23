@@ -4,7 +4,7 @@ Brick build is a Moodle question type for building things. Students see a pictur
 
 It suits young children, early years and primary maths, and anyone learning about shape, space, position, counting, symmetry, patterns or following a plan. Questions can be made easier with **Extra help**: a "show me how" animation, a bin, big targets, sounds, and a play button for a spoken question. A child who cannot read yet can still use it.
 
-![Finishing a Christmas tree model: the last bricks land, Check marks the star wrong, Try again keeps the right bricks, the star is moved, and Check marks it right](images/xmastree.gif)
+![Building a house from the tray: the windows, walls, roof and chimney are dragged onto the baseplate one at a time until the model matches the picture](images/housebuild.gif)
 
 ![A student building a house: the picture at the top, the canvas with some bricks placed, and the tray of bricks below](images/attempt.png)
 
