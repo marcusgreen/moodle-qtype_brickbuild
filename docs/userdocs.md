@@ -6,8 +6,6 @@ It suits young children, early years and primary maths, and anyone learning abou
 
 ![Building a house from the tray: the windows, walls, roof and chimney are dragged onto the baseplate one at a time until the model matches the picture](images/housebuild.gif)
 
-![A student building a house: the picture at the top, the canvas with some bricks placed, and the tray of bricks below](images/attempt.png)
-
 ## Contents
 
 - [What the student sees](#what-the-student-sees)
